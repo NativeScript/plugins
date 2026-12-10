@@ -3,30 +3,10 @@
 ### 🚀 Features
 
 - **imagepicker:** visionOS support with PHPickerViewController ([#692](https://github.com/NativeScript/plugins/pull/692))
-- **iqkeyboardmanager:** swift package 8.0.2 ([d58bf0d](https://github.com/NativeScript/plugins/commit/d58bf0d))
-- input accessory ([#659](https://github.com/NativeScript/plugins/pull/659))
-- **google-map-utils:** update ios sdk ([#629](https://github.com/NativeScript/plugins/pull/629))
-- google-maps-utils package prep ([e91e449](https://github.com/NativeScript/plugins/commit/e91e449))
-- **google-map-utils:** google maps utilities ([#298](https://github.com/NativeScript/plugins/pull/298))
-- google-mobile-ads ([#622](https://github.com/NativeScript/plugins/pull/622))
-- **iqkeyboardmanager:** latest 6.5.19 pod ([a860dbe](https://github.com/NativeScript/plugins/commit/a860dbe))
-- **facebook:** FB iOS SDK v18 ([#617](https://github.com/NativeScript/plugins/pull/617))
-
-### 🩹 Fixes
-
-- **datetimepicker:** android build case with NativeClass ([6a2cc61](https://github.com/NativeScript/plugins/commit/6a2cc61))
-- **workspace:** kotlin version to avoid duplicate class problems and add missing service_config.xml ([#646](https://github.com/NativeScript/plugins/pull/646))
-- **google-maps-utils:** cluster rendering ([#628](https://github.com/NativeScript/plugins/pull/628))
-- **camera:** handle permissions in the same way in iOS and Android ([#613](https://github.com/NativeScript/plugins/pull/613))
 
 ### ❤️ Thank You
 
-- Dylan Llewellyn @herefishyfish
-- Jason Cassidy @jcassidyav
-- Markus Schlichting
-- mleleux-heykiddo @mleleux-heykiddo
 - Nathan Walker
-- Osei Fortune @triniwiz
 
 # 5.0.0 (2025-01-29)
 

@@ -57,6 +57,7 @@
 		"changelog": {
 			"workspaceChangelog": false,
 			"projectChangelogs": {
+				"renderer": "{workspaceRoot}/tools/scripts/changelog-renderer.ts",
 				"renderOptions": {
 					"authors": true,
 					"commitReferences": true,
