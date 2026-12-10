@@ -8,11 +8,15 @@ let generatorImpactMap: Map<HapticImpactType, UIImpactFeedbackGenerator>;
 let generatorSelection: UISelectionFeedbackGenerator;
 
 export class Haptics {
+	// UIKit's feedback generators are API_UNAVAILABLE on visionOS.
 	static isSupported() {
-		return Utils.SDK_VERSION >= 10.0;
+		return !__VISIONOS__ && Utils.SDK_VERSION >= 10.0;
 	}
 
 	static notification(type?: HapticNotificationType) {
+		if (__VISIONOS__) {
+			return;
+		}
 		if (!generatorNotification) {
 			generatorNotification = UINotificationFeedbackGenerator.new();
 		}
@@ -31,6 +35,9 @@ export class Haptics {
 	}
 
 	static impact(type?: HapticImpactType) {
+		if (__VISIONOS__) {
+			return;
+		}
 		const impactType = type || HapticImpactType.MEDIUM;
 		let generator: UIImpactFeedbackGenerator;
 		let feedbackStyle: UIImpactFeedbackStyle;
@@ -63,6 +70,9 @@ export class Haptics {
 	}
 
 	static selection() {
+		if (__VISIONOS__) {
+			return;
+		}
 		if (!generatorSelection) {
 			generatorSelection = UISelectionFeedbackGenerator.new();
 		}
@@ -78,14 +88,23 @@ export class Haptics {
 
 export class HapticsFallback {
 	static weakBoom() {
+		if (__VISIONOS__) {
+			return;
+		}
 		AudioServicesPlaySystemSound(1519);
 	}
 
 	static strongBoom() {
+		if (__VISIONOS__) {
+			return;
+		}
 		AudioServicesPlaySystemSound(1520);
 	}
 
 	static burst() {
+		if (__VISIONOS__) {
+			return;
+		}
 		AudioServicesPlaySystemSound(1521);
 	}
 }
