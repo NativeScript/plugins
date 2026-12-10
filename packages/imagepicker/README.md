@@ -6,6 +6,7 @@
 * [Installation](#installation)
     * [Android required permissions](#android-required-permissions)
     * [iOS required permissions](#ios-required-permissions)
+    * [visionOS](#visionos)
 * [Pick images](#pick-images)
     * [Demo](#demo)
 * [API](#api)
@@ -20,6 +21,7 @@
 Imagepicker plugin supporting both single and multiple selection.
 
 - Plugin supports **iOS8+** and uses [QBImagePicker](https://github.com/questbeat/QBImagePicker) cocoapod.
+- On **visionOS** it uses the system [PHPickerViewController](https://developer.apple.com/documentation/photosui/phpickerviewcontroller) instead, and the QBImagePicker pod is not installed. See [visionOS](#visionos).
 - For **Android** it uses [Intents](https://developer.android.com/reference/android/content/Intent) to open the stock images or file pickers. For Android 6 (API 23) and above, the permissions to read file storage should be explicitly required. 
 
 ## Installation
@@ -105,6 +107,22 @@ To prevent this prompt, add the following values to your `App_Resources/iOS/Info
 <true/>
 ```
 
+### visionOS
+
+QBImagePicker does not build for visionOS, so on visionOS the plugin presents the system photo picker, `PHPickerViewController`.
+
+- The NativeScript CLI merges the plugin's iOS Podfile into the visionOS project. For visionOS that Podfile skips the QBImagePicker pod and, unless the app's Podfile sets a platform for its target, sets the Pods platform to visionOS (CocoaPods otherwise infers iOS from the visionOS project and the Pods framework fails to link).
+- The NativeScript runtime's metadata must include PhotosUI. Metadata generated with an iOS target triple leaves PhotosUI's visionOS headers out; `create()` then throws an error that says so.
+- `authorize()` needs `NSPhotoLibraryUsageDescription` in `App_Resources/visionOS/Info.plist`.
+
+The picker itself needs no photo library permission. When `authorize()` has been granted (full or limited access), each picked item resolves to its `PHAsset` and the selection has the same shape as on iOS. Otherwise the picker hands over a copy of the file, which is saved to the app's temporary folder: `path` points at that copy, `asset` is an `ImageAsset` built from it (the first frame for videos), and `filename` is the name the picker suggests.
+
+On visionOS:
+
+- `mode`, `maximumNumberOfSelection` and `mediaType` are supported. Items come back in the order they were selected.
+- `copyToAppFolder`, `renameFileTo`, `augmentedAssetsInfo` and `resolveWhenDismissed` behave as on iOS.
+- `minimumNumberOfSelection`, `showsNumberOfSelectedAssets`, `prompt`, `numberOfColumnsInPortrait` and `numberOfColumnsInLandscape` are ignored: the system picker owns its UI.
+
 ## Pick images
 
 To pick images (and/or videos) with the plugin, take the steps below:
@@ -187,12 +205,12 @@ An object passed to the `create` method to specify the characteristics of a medi
 | Option | Type | Default |Description                                                          
 |:---------------------------|:-------- |:---------|:-------
 | `mode`                       | `string`     | `multiple`  | The mode of the imagepicker. Possible values are `single` for single selection and `multiple` for multiple selection.                              |
-| `minimumNumberOfSelection`    | `number`      | `0`         | _Optional_:  (`iOS-only`) The minumum number of selected assets.                                                                                                             |
-| `maximumNumberOfSelection`    | `number`      | `0`         | _Optional_:  (`iOS-only`, `Android-Photo Picker-Only`) The maximum number of selected assets.                                                                                                             |
-| `showsNumberOfSelectedAssets` | `boolean`      | `true`      | _Optional_:  (`iOS-only`) Display the number of selected assets.                                                                                                             |
-| `prompt`                      | `string`      | `undefined` | _Optional_:  (`iOS-only`) Display prompt text when selecting assets.                                                                                                         |
-| `numberOfColumnsInPortrait`   | `number`      | `4`         | _Optional_:  (`iOS-only`) Sets the number of columns in Portrait orientation                                                                                                  |
-| `numberOfColumnsInLandscape`  | `number`      | `7`         | _Optional_:  (`iOS-only`) Sets the number of columns in Landscape orientation.                                                                                                |
+| `minimumNumberOfSelection`    | `number`      | `0`         | _Optional_:  (`iOS-only`, not visionOS) The minumum number of selected assets.                                                                                                             |
+| `maximumNumberOfSelection`    | `number`      | `0`         | _Optional_:  (`iOS-only`, `visionOS`, `Android-Photo Picker-Only`) The maximum number of selected assets.                                                                                                             |
+| `showsNumberOfSelectedAssets` | `boolean`      | `true`      | _Optional_:  (`iOS-only`, not visionOS) Display the number of selected assets.                                                                                                             |
+| `prompt`                      | `string`      | `undefined` | _Optional_:  (`iOS-only`, not visionOS) Display prompt text when selecting assets.                                                                                                         |
+| `numberOfColumnsInPortrait`   | `number`      | `4`         | _Optional_:  (`iOS-only`, not visionOS) Sets the number of columns in Portrait orientation                                                                                                  |
+| `numberOfColumnsInLandscape`  | `number`      | `7`         | _Optional_:  (`iOS-only`, not visionOS) Sets the number of columns in Landscape orientation.                                                                                                |
 | `mediaType`                   | [ImagePickerMediaType](#imagepickermediatype)     | `Any`       |_Optional_: The type of media asset to pick whether to pick Image/Video/Any type of assets. |
 | `copyToAppFolder`             | `string`      | `undefined` | _Optional_:  If passed, a new folder will be created in your applications folder and the asset will be copied there.                                                           |
 | `renameFileTo`                | `string`      | `undefined` | _Optional_:  If passed, the copied file will be named what you choose. If you select multiple, -index will be appended.                                                           |

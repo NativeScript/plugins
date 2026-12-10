@@ -1,1 +1,9 @@
-pod "QBImagePickerController", :git => 'https://github.com/smartmobilefactory/QBImagePicker.git', :commit => '1e5cd05d3be0c56fd654d36b77768339faf29248'
+# The NativeScript CLI merges this file into both platforms/ios/Podfile and platforms/visionos/Podfile.
+if File.basename(File.dirname(File.expand_path(defined_in_file.to_s))) == 'visionos'
+  # QBImagePickerController has no visionOS platform; visionOS uses PHPickerViewController instead.
+  # CocoaPods infers iOS from the visionOS project's SDKROOT, which builds the Pods framework for the wrong SDK.
+  # Setting visionOS on the root target definition leaves a platform the app sets on its own target in charge.
+  root_target_definitions.first.set_platform(:visionos) unless root_target_definitions.first.platform
+else
+  pod "QBImagePickerController", :git => 'https://github.com/smartmobilefactory/QBImagePicker.git', :commit => '1e5cd05d3be0c56fd654d36b77768339faf29248'
+end
