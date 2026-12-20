@@ -116,6 +116,35 @@ function geometryMatchesPath(geometry: GMUGeometry, path: GMSPath): boolean {
 	return false;
 }
 
+/**
+ * GMU parses GeoJSON Multi* geometries and KML `<MultiGeometry>` into a
+ * `GMUGeometryCollection` whose `type` is always `GeometryCollection`; infer the
+ * GeoJSON name from the children so `Geometry.type` matches Android.
+ */
+function geoJsonTypeForCollection(collection: GMUGeometryCollection): string {
+	const geometries = collection.geometries;
+	const count = geometries?.count ?? 0;
+	if (count === 0) {
+		return GeometryType.GeometryCollection;
+	}
+	const first = geometries.objectAtIndex(0).type;
+	for (let i = 1; i < count; i++) {
+		if (geometries.objectAtIndex(i).type !== first) {
+			return GeometryType.GeometryCollection;
+		}
+	}
+	switch (first) {
+		case GeometryType.Point:
+			return GeometryType.MultiPoint;
+		case GeometryType.LineString:
+			return GeometryType.MultiLineString;
+		case GeometryType.Polygon:
+			return GeometryType.MultiPolygon;
+		default:
+			return GeometryType.GeometryCollection;
+	}
+}
+
 export class GeometryStyle implements IGeometryStyle {
 	#strokeColor: Color;
 	#fillColor: Color;
@@ -201,24 +230,21 @@ export class GeometryStyle implements IGeometryStyle {
 /**
  * Chains in front of the map's existing `GMSMapViewDelegate` while a data layer
  * is on the map. Feature taps are matched against the layer's parsed features;
- * unmatched taps and every other delegate message are forwarded to the previous
- * delegate, so the map events from `@nativescript/google-maps` keep working.
+ * unmatched marker taps, every overlay tap and every other delegate message are
+ * forwarded to the next delegate, so the map events from `@nativescript/google-maps`
+ * keep working.
  */
 @ObjCClass(GMSMapViewDelegate)
 @NativeClass
 class GMUFeatureTapDelegate extends NSObject implements GMSMapViewDelegate {
-	private _owner: WeakRef<FeatureTapLayer>;
-	private _next: GMSMapViewDelegate;
+	_owner: WeakRef<FeatureTapLayer>;
+	_next: GMSMapViewDelegate;
 
 	static initWithOwnerNext(owner: WeakRef<FeatureTapLayer>, next: GMSMapViewDelegate): GMUFeatureTapDelegate {
 		const delegate = <GMUFeatureTapDelegate>GMUFeatureTapDelegate.new();
 		delegate._owner = owner;
 		delegate._next = next;
 		return delegate;
-	}
-
-	get next(): GMSMapViewDelegate {
-		return this._next;
 	}
 
 	respondsToSelector(selector: string): boolean {
@@ -236,7 +262,7 @@ class GMUFeatureTapDelegate extends NSObject implements GMSMapViewDelegate {
 	}
 
 	mapViewDidTapMarker(mapView: GMSMapView, marker: GMSMarker): boolean {
-		if (this._owner?.get?.()._handleMarkerTap(marker)) {
+		if (this._owner?.get?.()?._handleMarkerTap(marker)) {
 			return true;
 		}
 		if (this._next?.respondsToSelector?.('mapView:didTapMarker:')) {
@@ -246,14 +272,20 @@ class GMUFeatureTapDelegate extends NSObject implements GMSMapViewDelegate {
 	}
 
 	mapViewDidTapOverlay(mapView: GMSMapView, overlay: GMSOverlay): void {
-		if (this._owner?.get?.()._handleOverlayTap(overlay)) {
-			return;
-		}
+		this._owner?.get?.()?._handleOverlayTap(overlay);
 		if (this._next?.respondsToSelector?.('mapView:didTapOverlay:')) {
 			this._next.mapViewDidTapOverlay?.(mapView, overlay);
 		}
 	}
 }
+
+/**
+ * `GMSMapView.delegate` is weak, and a chained node can outlive its layer (the
+ * layer may be collected while still rendered, or a node may have to stay in the
+ * chain as a pass-through because a foreign delegate sits above it). Every node
+ * that may still be reachable from a map's delegate chain is retained here.
+ */
+const chainedTapDelegates = new Set<GMUFeatureTapDelegate>();
 
 /**
  * Shared plumbing for the `featureTap` event on iOS. GMU has no tap concept of
@@ -283,21 +315,61 @@ abstract class FeatureTapLayer extends DataLayerBase<GMUGeometryRenderer> {
 			return;
 		}
 		this.#tapDelegate = GMUFeatureTapDelegate.initWithOwnerNext(new WeakRef(this), this.#map.delegate);
+		chainedTapDelegates.add(this.#tapDelegate);
 		this.#map.delegate = this.#tapDelegate;
 		this.#tapActive = true;
 	}
 
 	_uninstallTapHandler() {
 		this.#tapActive = false;
-		if (this.#tapDelegate) {
-			// Only unlink when we are still the current delegate; if another layer
-			// (or the app) chained on top of us, this node stays as a forwarder
-			// until the ones above it are removed.
-			if (this.#map && this.#map.delegate === this.#tapDelegate) {
-				this.#map.delegate = this.#tapDelegate.next;
-			}
-			this.#tapDelegate = null;
+		const node = this.#tapDelegate;
+		if (!node) {
+			return;
 		}
+		this.#tapDelegate = null;
+		node._owner = null;
+
+		const map = this.#map;
+		if (!map) {
+			chainedTapDelegates.delete(node);
+			return;
+		}
+
+		if (map.delegate === node) {
+			// Also drop any orphaned pass-through nodes that are now at the top.
+			let next = node._next;
+			chainedTapDelegates.delete(node);
+			while (next instanceof GMUFeatureTapDelegate && !next._owner) {
+				chainedTapDelegates.delete(next);
+				next = next._next;
+			}
+			map.delegate = next;
+			return;
+		}
+
+		let current: GMSMapViewDelegate = map.delegate;
+		while (current) {
+			if (current instanceof GMUFeatureTapDelegate) {
+				if (current._next === node) {
+					current._next = node._next;
+					chainedTapDelegates.delete(node);
+					return;
+				}
+				current = current._next;
+			} else if (current instanceof GMUClusterManager) {
+				if (current.mapDelegate === node) {
+					current.setMapDelegate(node._next);
+					chainedTapDelegates.delete(node);
+					return;
+				}
+				current = current.mapDelegate;
+			} else {
+				// An unknown delegate may hold this node as its next delegate, so it
+				// stays retained as an ownerless pass-through.
+				return;
+			}
+		}
+		chainedTapDelegates.delete(node);
 	}
 }
 
@@ -737,7 +809,11 @@ export class Geometry extends GeometryBase<GMUGeometry> {
 	}
 
 	get type(): string {
-		return this.#native?.type ?? null;
+		const native = this.#native;
+		if (native instanceof GMUGeometryCollection) {
+			return geoJsonTypeForCollection(native);
+		}
+		return native?.type ?? null;
 	}
 
 	get coordinates(): GeometryCoordinates {

@@ -1,5 +1,5 @@
 import { Coordinate, ITileProvider } from '@nativescript/google-maps';
-import { HeatmapOptions, IGradient, IHeatmapTileProvider, WeightedLatLng, intoNativeHeatmapGradient } from './common';
+import { HeatmapOptions, IGradient, IHeatmapTileProvider, WeightedLatLng, heatmapGradientParts } from './common';
 
 export * from './common';
 
@@ -19,17 +19,18 @@ export function intoNativeHeatmapProvider(options: HeatmapOptions) {
 	if (!options?.coordinates && !options?.weightedData) {
 		return;
 	}
+	// GMU's defaults (gradient, radius 20, opacity 0.7) match android-maps-utils', so only overrides are applied.
 	const heatmap = GMUHeatmapTileLayer.alloc().init();
 
-	// mirrors the Android native defaults (green -> red, radius 20, opacity 0.7)
-	const defaultGradient: IGradient[] = [
-		{ color: 'green', stop: 0.2 },
-		{ color: 'red', stop: 1.0 },
-	];
-
-	heatmap.gradient = intoNativeHeatmapGradient(options?.gradient ?? defaultGradient);
-	heatmap.opacity = options?.opacity ?? 0.7;
-	heatmap.radius = options?.radius ?? 20;
+	if (Array.isArray(options.gradient) && options.gradient.length > 0) {
+		heatmap.gradient = intoNativeHeatmapGradient(options.gradient);
+	}
+	if (typeof options.opacity === 'number') {
+		heatmap.opacity = options.opacity;
+	}
+	if (typeof options.radius === 'number') {
+		heatmap.radius = options.radius;
+	}
 	if (typeof options?.maxIntensity === 'number') {
 		heatmap.maximumZoomIntensity = options.maxIntensity;
 	}
@@ -64,6 +65,17 @@ export class HeatmapTileProvider implements ITileProvider, IHeatmapTileProvider 
 		return this.#native;
 	}
 
+	// GMUHeatmapTileLayer only rebuilds from its data/radius/gradient/intensity settings when `map` is
+	// assigned, so a layer that is already on a map has to be re-added for those changes to show.
+	#refresh() {
+		const map = this.#native?.map;
+		if (map) {
+			this.#native.map = null;
+			this.#native.map = map;
+			this.#native.clearTileCache();
+		}
+	}
+
 	get android() {
 		return null;
 	}
@@ -82,6 +94,7 @@ export class HeatmapTileProvider implements ITileProvider, IHeatmapTileProvider 
 
 	setGradient(gradients: IGradient[]): void {
 		this.native.gradient = intoNativeHeatmapGradient(gradients);
+		this.#refresh();
 	}
 
 	get radius(): number {
@@ -90,6 +103,7 @@ export class HeatmapTileProvider implements ITileProvider, IHeatmapTileProvider 
 	set radius(radius: number) {
 		this.#radius = radius;
 		this.native.radius = radius;
+		this.#refresh();
 	}
 
 	get maxIntensity(): number {
@@ -98,17 +112,25 @@ export class HeatmapTileProvider implements ITileProvider, IHeatmapTileProvider 
 	set maxIntensity(maxIntensity: number) {
 		this.#maxIntensity = maxIntensity;
 		this.native.maximumZoomIntensity = maxIntensity;
+		this.#refresh();
 	}
 
 	setData(coordinates: Coordinate[]): void {
 		this.native.weightedData = intoNativeWeightedData(coordinates) as any;
+		this.#refresh();
 	}
 
 	setWeightedData(data: WeightedLatLng[]): void {
 		this.native.weightedData = intoNativeWeightedData(undefined, data) as any;
+		this.#refresh();
 	}
 
 	getTile(x: number, y: number, z: number): UIImage {
 		return this.native.tileForXYZoom(x, y, z);
 	}
+}
+
+export function intoNativeHeatmapGradient(gradients: IGradient[]): GMUGradient {
+	const { colors, stops } = heatmapGradientParts(gradients);
+	return GMUGradient.alloc().initWithColorsStartPointsColorMapSize(colors, stops, 256);
 }

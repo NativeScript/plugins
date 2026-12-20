@@ -1,6 +1,6 @@
 import { Color, Utils } from '@nativescript/core';
 import { Coordinate, CoordinateBounds, GoogleMap } from '@nativescript/google-maps';
-import { addOnMarkerClickListener, addOnPolygonClickListener, addOnPolylineClickListener, attachNativeMapListeners, hasNativeMapListeners, removeOnMarkerClickListener, removeOnPolygonClickListener, removeOnPolylineClickListener } from '@nativescript/google-maps/utils';
+import { addOnMarkerClickListener, addOnPolygonClickListener, addOnPolylineClickListener, attachNativeMapListeners, removeOnMarkerClickListener, removeOnPolygonClickListener, removeOnPolylineClickListener } from '@nativescript/google-maps/utils';
 import { intoColor } from '../utils/common';
 import { DataLayerBase, FeatureBase, FeatureTapEventData, GeometryBase, GeometryCoordinates, GeometryType, IGeometryStyle, normalizeGeometryStyle } from './common';
 
@@ -43,6 +43,86 @@ function propertiesFromKmlContainer(container: com.google.maps.android.data.kml.
 		}
 	}
 	return props;
+}
+
+/**
+ * The android-maps-utils renderer creates Marker/Polygon/Polyline/GroundOverlay managers whose
+ * constructors *post* a runnable to the main looper that takes over the map's click listeners.
+ * Re-attaching the shared listener hub synchronously is therefore not enough; it must also be
+ * re-attached from a runnable posted after the layer is constructed (the looper runs FIFO).
+ */
+function reattachNativeMapListenersAfterRendererInit(map: com.google.android.gms.maps.GoogleMap) {
+	new android.os.Handler(android.os.Looper.getMainLooper()).post(
+		new java.lang.Runnable({
+			run: () => attachNativeMapListeners(map),
+		}),
+	);
+}
+
+/** Every placemark in the KML document, including those nested in `<Document>` / `<Folder>` containers. */
+function collectKmlPlacemarks(placemarks: java.lang.Iterable<any>, containers: java.lang.Iterable<com.google.maps.android.data.kml.KmlContainer>, out: com.google.maps.android.data.kml.KmlPlacemark[] = []) {
+	if (placemarks) {
+		const iter = placemarks.iterator();
+		while (iter.hasNext()) {
+			const placemark = iter.next();
+			if (placemark instanceof com.google.maps.android.data.kml.KmlPlacemark) {
+				out.push(placemark);
+			}
+		}
+	}
+	if (containers) {
+		const iter = containers.iterator();
+		while (iter.hasNext()) {
+			const container = iter.next();
+			collectKmlPlacemarks(container.hasPlacemarks() ? container.getPlacemarks() : null, container.hasContainers() ? container.getContainers() : null, out);
+		}
+	}
+	return out;
+}
+
+/** Every ground overlay in the KML document, including those nested in containers. */
+function collectKmlGroundOverlays(overlays: java.lang.Iterable<com.google.maps.android.data.kml.KmlGroundOverlay>, containers: java.lang.Iterable<com.google.maps.android.data.kml.KmlContainer>, out: com.google.maps.android.data.kml.KmlGroundOverlay[] = []) {
+	if (overlays) {
+		const iter = overlays.iterator();
+		while (iter.hasNext()) {
+			out.push(iter.next());
+		}
+	}
+	if (containers) {
+		const iter = containers.iterator();
+		while (iter.hasNext()) {
+			const container = iter.next();
+			collectKmlGroundOverlays(container.getGroundOverlays(), container.hasContainers() ? container.getContainers() : null, out);
+		}
+	}
+	return out;
+}
+
+/**
+ * KML `<MultiGeometry>` reports the non-GeoJSON type `MultiGeometry`; map it to the GeoJSON name
+ * its children imply so `Geometry.type` is a {@link GeometryType} on both platforms.
+ */
+function geoJsonTypeForMultiGeometry(children: java.util.List<com.google.maps.android.data.Geometry<any>>): string {
+	const size = children?.size() ?? 0;
+	if (size === 0) {
+		return GeometryType.GeometryCollection;
+	}
+	const first = children.get(0).getGeometryType();
+	for (let i = 1; i < size; i++) {
+		if (children.get(i).getGeometryType() !== first) {
+			return GeometryType.GeometryCollection;
+		}
+	}
+	switch (first) {
+		case GeometryType.Point:
+			return GeometryType.MultiPoint;
+		case GeometryType.LineString:
+			return GeometryType.MultiLineString;
+		case GeometryType.Polygon:
+			return GeometryType.MultiPolygon;
+		default:
+			return GeometryType.GeometryCollection;
+	}
 }
 
 const COORD_EPSILON = 1e-9;
@@ -251,6 +331,7 @@ export class GeoJsonLayer extends DataLayerBase<com.google.maps.android.data.geo
 			this.#map = map.native;
 			const json = typeof geoJson === 'string' ? geoJson : JSON.stringify(geoJson);
 			this.#native = new com.google.maps.android.data.geojson.GeoJsonLayer(map.native, new org.json.JSONObject(json));
+			reattachNativeMapListenersAfterRendererInit(this.#map);
 
 			this.style = GeometryStyle.fromNative({
 				polygonStyle: this.#native.getDefaultPolygonStyle(),
@@ -333,15 +414,13 @@ export class GeoJsonLayer extends DataLayerBase<com.google.maps.android.data.geo
 			});
 			this.#polygonClickListener = new com.google.android.gms.maps.GoogleMap.OnPolygonClickListener({
 				onPolygonClick: (polygon) => {
-					console.log('[google-maps-utils][debug] GeoJson polygon click reached datalayer secondary');
-					const matched = this.#eachFeature((feature) => {
+					this.#eachFeature((feature) => {
 						if (geometryMatchesPolygon(feature.getGeometry(), polygon.getPoints())) {
 							this.#notifyFeature(feature);
 							return true;
 						}
 						return false;
 					});
-					console.log('[google-maps-utils][debug] GeoJson polygon matched a feature:', matched);
 				},
 			});
 			this.#polylineClickListener = new com.google.android.gms.maps.GoogleMap.OnPolylineClickListener({
@@ -356,7 +435,6 @@ export class GeoJsonLayer extends DataLayerBase<com.google.maps.android.data.geo
 				},
 			});
 		}
-		console.log('[google-maps-utils][debug] installing tap handlers; listener hub present:', hasNativeMapListeners(this.#map));
 		addOnMarkerClickListener(this.#map, this.#markerClickListener);
 		addOnPolygonClickListener(this.#map, this.#polygonClickListener);
 		addOnPolylineClickListener(this.#map, this.#polylineClickListener);
@@ -408,8 +486,6 @@ export class GeoJsonLayer extends DataLayerBase<com.google.maps.android.data.geo
 	addLayerToMap() {
 		this.native.addLayerToMap();
 		if (this.#map) {
-			// The renderer just replaced the map's click listeners; restore the hub's dispatchers on
-			// top, then register this layer's feature-matching handlers as secondaries.
 			attachNativeMapListeners(this.#map);
 			this.#installTapHandlers();
 		}
@@ -438,6 +514,7 @@ export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.Kml
 			this.#map = map.native;
 			const stream = new java.io.ByteArrayInputStream(new java.lang.String(kml).getBytes());
 			this.#native = new com.google.maps.android.data.kml.KmlLayer(map.native, stream, Utils.android.getApplicationContext());
+			reattachNativeMapListenersAfterRendererInit(this.#map);
 		}
 	}
 
@@ -462,18 +539,15 @@ export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.Kml
 		}
 	}
 
+	#allPlacemarks(): com.google.maps.android.data.kml.KmlPlacemark[] {
+		if (!this.#native) {
+			return [];
+		}
+		return collectKmlPlacemarks(this.#native.hasPlacemarks() ? this.#native.getPlacemarks() : null, this.#native.hasContainers() ? this.#native.getContainers() : null);
+	}
+
 	#eachPlacemark(match: (placemark: com.google.maps.android.data.kml.KmlPlacemark) => boolean): boolean {
-		if (!this.#native || !this.#native.hasPlacemarks()) {
-			return false;
-		}
-		const iter = this.#native.getPlacemarks().iterator();
-		while (iter.hasNext()) {
-			const placemark = iter.next();
-			if (placemark instanceof com.google.maps.android.data.kml.KmlPlacemark && match(placemark)) {
-				return true;
-			}
-		}
-		return false;
+		return this.#allPlacemarks().some(match);
 	}
 
 	#installTapHandlers() {
@@ -514,7 +588,6 @@ export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.Kml
 				},
 			});
 		}
-		console.log('[google-maps-utils][debug] installing tap handlers; listener hub present:', hasNativeMapListeners(this.#map));
 		addOnMarkerClickListener(this.#map, this.#markerClickListener);
 		addOnPolygonClickListener(this.#map, this.#polygonClickListener);
 		addOnPolylineClickListener(this.#map, this.#polylineClickListener);
@@ -533,22 +606,13 @@ export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.Kml
 		return this.#native;
 	}
 
+	/** Every placemark in the document, including those nested in containers. */
 	get features(): KmlFeature[] {
-		const features: KmlFeature[] = [];
-		if (this.#native && this.#native.hasPlacemarks()) {
-			const iter = this.#native.getPlacemarks().iterator();
-			while (iter.hasNext()) {
-				const feature = KmlFeature.fromNative(iter.next());
-				if (feature) {
-					features.push(feature);
-				}
-			}
-		}
-		return features;
+		return this.#allPlacemarks().map((placemark) => KmlFeature.fromNative(placemark));
 	}
 
 	hasPlacemarks(): boolean {
-		return this.native.hasPlacemarks();
+		return this.#allPlacemarks().length > 0;
 	}
 
 	hasContainers(): boolean {
@@ -570,20 +634,14 @@ export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.Kml
 		return containers;
 	}
 
-	/** KML `<GroundOverlay>` elements parsed from the document. */
+	/** KML `<GroundOverlay>` elements parsed from the document, including those nested in containers. */
 	get groundOverlays(): KmlGroundOverlay[] {
-		const overlays: KmlGroundOverlay[] = [];
-		const nativeOverlays = this.#native?.getGroundOverlays();
-		if (nativeOverlays) {
-			const iter = nativeOverlays.iterator();
-			while (iter.hasNext()) {
-				const overlay = KmlGroundOverlay.fromNative(iter.next());
-				if (overlay) {
-					overlays.push(overlay);
-				}
-			}
+		if (!this.#native) {
+			return [];
 		}
-		return overlays;
+		return collectKmlGroundOverlays(this.#native.getGroundOverlays(), this.#native.hasContainers() ? this.#native.getContainers() : null)
+			.map((overlay) => KmlGroundOverlay.fromNative(overlay))
+			.filter((overlay) => !!overlay);
 	}
 
 	hasGroundOverlays(): boolean {
@@ -591,19 +649,6 @@ export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.Kml
 	}
 
 	addLayerToMap() {
-		// Flag polygon/polyline placemarks clickable so their taps reach the featureTap handlers
-		// (markers are always clickable). KML has no style-level clickable flag, so it is set on each
-		// placemark's overlay options before rendering.
-		if (this.#map && this.#native?.hasPlacemarks()) {
-			const iter = this.#native.getPlacemarks().iterator();
-			while (iter.hasNext()) {
-				const placemark = iter.next();
-				if (placemark instanceof com.google.maps.android.data.kml.KmlPlacemark) {
-					placemark.getPolygonOptions()?.clickable(true);
-					placemark.getPolylineOptions()?.clickable(true);
-				}
-			}
-		}
 		this.native.addLayerToMap();
 		if (this.#map) {
 			attachNativeMapListeners(this.#map);
@@ -636,10 +681,8 @@ abstract class BaseFeature<T extends com.google.maps.android.data.Feature> exten
 
 		return props;
 	}
-	set properties(value: Record<string, any>) {
-		Object.entries(value).forEach(([key, value]: [string, string]) => {
-			this.native.setProperty(key, value);
-		});
+	set properties(_: Record<string, any>) {
+		console.warn('[google-maps-utils] KmlFeature.properties is read-only.');
 	}
 
 	get geometry(): Geometry | null {
@@ -666,6 +709,16 @@ export class GeoJsonFeature extends BaseFeature<com.google.maps.android.data.geo
 	/** Bounding box of this feature, or `null` if it has none. */
 	get boundingBox(): CoordinateBounds {
 		return latLngBoundsToCoordinateBounds(this.native.getBoundingBox());
+	}
+
+	get properties(): Record<string, any> {
+		return super.properties;
+	}
+	set properties(value: Record<string, any>) {
+		// GeoJsonFeature only stores string values.
+		Object.entries(value ?? {}).forEach(([key, propertyValue]) => {
+			this.native.setProperty(key, propertyValue == null ? null : String(propertyValue));
+		});
 	}
 
 	get style(): GeometryStyle {
@@ -846,7 +899,15 @@ export class Geometry<T = any> extends GeometryBase<com.google.maps.android.data
 	}
 
 	get type(): string {
-		return this.native.getGeometryType();
+		const native = this.#native;
+		if (!native) {
+			return null;
+		}
+		const type = native.getGeometryType();
+		if (type === 'MultiGeometry' && native instanceof com.google.maps.android.data.MultiGeometry) {
+			return geoJsonTypeForMultiGeometry(native.getGeometryObject() as java.util.List<com.google.maps.android.data.Geometry<any>>);
+		}
+		return type;
 	}
 
 	get coordinates(): GeometryCoordinates {

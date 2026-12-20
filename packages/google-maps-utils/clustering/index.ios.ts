@@ -20,7 +20,7 @@ export function intoNativeClusterManager(map: GoogleMap, options?: ClusterManage
 		nativeRenderer.animationDuration = options.animationDuration / 1000;
 	}
 
-	// Delegate wiring (re-cluster on camera idle + tap events) is done in ClusterManager.fromNative.
+	// Tap-event delegate wiring happens in ClusterManager.fromNative.
 	return GMUClusterManager.alloc().initWithMapAlgorithmRenderer(map.native, algorithm, renderer.native);
 }
 
@@ -41,7 +41,7 @@ class GMUClusterManagerDelegateImpl extends NSObject implements GMUClusterManage
 
 	clusterManagerDidTapCluster(clusterManager: GMUClusterManager, cluster: GMUCluster): boolean {
 		this._owner?.get?.()?._notifyCluster(cluster);
-		// false => let GMU perform its default behavior (zoom into the cluster).
+		// Returning false lets GMU forward the tap to the previous map delegate (markerTap).
 		return false;
 	}
 
@@ -92,6 +92,11 @@ export class ClusterRenderer {
 	}
 }
 
+// GMSMapView.delegate and GMUClusterManager.delegate/mapDelegate are all weak, so nothing native
+// retains a ClusterManager installed as the map delegate. Pin it to the map's lifetime: if it were
+// collected the map would lose its delegate, including the google-maps one chained behind it.
+const clusterManagersByMap = new WeakMap<GoogleMap, Set<ClusterManager>>();
+
 export class ClusterManager extends ClusterManagerBase implements IClusterManager<ClusterItem> {
 	#native: GMUClusterManager;
 	#delegate: GMUClusterManagerDelegateImpl;
@@ -104,11 +109,18 @@ export class ClusterManager extends ClusterManagerBase implements IClusterManage
 			clusterManager.#native = nativeClusterManager;
 			if (map?.native) {
 				// GMUClusterManager is itself a GMSMapViewDelegate: install it in front of the current
-				// delegate so it re-clusters on camera idle and forwards everything else to the previous
-				// delegate. Its own delegate surfaces the cluster/item tap events.
+				// delegate so it can intercept cluster/item marker taps and forward everything else to the
+				// previous delegate. (Re-clustering on camera change is KVO-driven and needs no delegate.)
 				clusterManager.#delegate = GMUClusterManagerDelegateImpl.initWithOwner(new WeakRef(clusterManager));
 				nativeClusterManager.setDelegateMapDelegate(clusterManager.#delegate, map.native.delegate);
 				map.native.delegate = nativeClusterManager;
+
+				let managers = clusterManagersByMap.get(map);
+				if (!managers) {
+					managers = new Set();
+					clusterManagersByMap.set(map, managers);
+				}
+				managers.add(clusterManager);
 			}
 			return clusterManager;
 		}

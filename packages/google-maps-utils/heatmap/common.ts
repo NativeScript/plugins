@@ -37,11 +37,8 @@ export interface IHeatmapTileProvider {
 	getTile: (x: number, y: number, z: number) => any;
 }
 
-export function intoNativeHeatmapGradient(gradients: IGradient[]): any {
-	const { colors, stops } = gradients.reduce<{
-		colors: any[];
-		stops: number[];
-	}>(
+export function heatmapGradientParts(gradients: IGradient[]): { colors: any[]; stops: number[] } {
+	return gradients.reduce<{ colors: any[]; stops: number[] }>(
 		(acc, gradient) => {
 			acc.colors.push(intoNativeColor(gradient.color));
 			acc.stops.push(gradient.stop);
@@ -50,19 +47,4 @@ export function intoNativeHeatmapGradient(gradients: IGradient[]): any {
 		},
 		{ colors: [], stops: [] },
 	);
-
-	if (global.isAndroid) {
-		const _colors = Array.create('int', colors.length);
-		for (let i = 0; i < colors.length; i++) {
-			_colors[i] = colors[i];
-		}
-		const _stops = Array.create('float', stops.length);
-		for (let i = 0; i < stops.length; i++) {
-			_stops[i] = stops[i];
-		}
-
-		return new com.google.maps.android.heatmaps.Gradient(_colors, _stops);
-	} else {
-		return GMUGradient.alloc().initWithColorsStartPointsColorMapSize(colors, stops, 256);
-	}
 }

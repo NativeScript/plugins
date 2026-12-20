@@ -1,14 +1,13 @@
 import { ImageSource, Utils } from '@nativescript/core';
 import { GoogleMap, MarkerOptions } from '@nativescript/google-maps';
-import { addOnCameraIdleListener, addOnMarkerClickListener, hueFromColor } from '@nativescript/google-maps/utils';
+import { addOnCameraIdleListener, addOnMarkerClickListener, attachNativeMapListeners, hueFromColor } from '@nativescript/google-maps/utils';
 import { intoNativeColor } from '../utils/common';
 import { ClusterItemTapEventData, ClusterManagerBase, ClusterManagerOptions, ClusterTapEventData, IClusterManager } from './common';
 
 export * from './common';
 
 export function intoNativeClusterManager(map: GoogleMap, options?: ClusterManagerOptions) {
-	// Listener wiring is done in ClusterManager.fromNative via the shared listener hub, so the
-	// manager no longer clobbers the camera-idle/marker-click listeners google-maps installs.
+	// Map listener wiring happens in ClusterManager.fromNative.
 	const manager = new com.google.maps.android.clustering.ClusterManager<com.google.maps.android.clustering.ClusterItem>(Utils.ad.getApplicationContext(), map.native);
 
 	if (options?.algorithm === 'grid') {
@@ -105,7 +104,7 @@ export class ClusterRenderer extends com.google.maps.android.clustering.view.Def
 			}
 		}
 
-		const color = intoNativeColor(item.options.color);
+		const color = intoNativeColor(item.options?.color);
 
 		if (color !== null) {
 			opts.icon(com.google.android.gms.maps.model.BitmapDescriptorFactory.defaultMarker(hueFromColor(color)));
@@ -138,6 +137,16 @@ export class ClusterManager extends ClusterManagerBase implements IClusterManage
 				// cluster-marker taps without clobbering google-maps' own listeners.
 				addOnCameraIdleListener(map.native, nativeClusterManager as any);
 				addOnMarkerClickListener(map.native, nativeClusterManager as any);
+
+				// The native ClusterManager's MarkerManager posts a main-looper task that installs itself as
+				// the map's OnMarkerClickListener (and drag/info-window listeners), replacing the hub's
+				// dispatcher. Posting after it restores the hub once that has run.
+				const nativeMap = map.native;
+				new android.os.Handler(android.os.Looper.getMainLooper()).post(
+					new java.lang.Runnable({
+						run: () => attachNativeMapListeners(nativeMap),
+					}),
+				);
 
 				nativeClusterManager.setOnClusterClickListener(
 					new com.google.maps.android.clustering.ClusterManager.OnClusterClickListener<com.google.maps.android.clustering.ClusterItem>({

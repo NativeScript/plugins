@@ -63,6 +63,9 @@ export class IconFactory implements IIconFactory {
 		this.#textColor = new Color(colors.text);
 	}
 
+	/** Android-only (text appearance resources); a no-op on iOS. */
+	setTextAppearance(appearance: number) {}
+
 	makeIcon(text: string): ImageSource {
 		const nsText = NSString.stringWithUTF8String(text ?? '');
 		const attributes = NSDictionary.dictionaryWithObjectsForKeys([UIFont.boldSystemFontOfSize(DEFAULT_FONT_SIZE), this.#textColor.ios], [NSFontAttributeName, NSForegroundColorAttributeName]);

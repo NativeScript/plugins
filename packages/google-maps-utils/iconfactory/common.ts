@@ -21,7 +21,7 @@ export enum ICON_STYLE {
  * {@link ICON_STYLE} preset, approximating the Android `IconGenerator` styles.
  */
 export const ICON_STYLE_COLORS: Record<ICON_STYLE, { background: string; text: string }> = {
-	[ICON_STYLE.STYLE_DEFAULT]: { background: '#0099CC', text: '#FFFFFF' },
+	[ICON_STYLE.STYLE_DEFAULT]: { background: '#FFFFFF', text: '#000000' },
 	[ICON_STYLE.STYLE_WHITE]: { background: '#FFFFFF', text: '#000000' },
 	[ICON_STYLE.STYLE_RED]: { background: '#CC0000', text: '#FFFFFF' },
 	[ICON_STYLE.STYLE_BLUE]: { background: '#0099CC', text: '#FFFFFF' },

@@ -5,6 +5,11 @@ export * from './common';
 
 export function intoNativeHeatmapProvider(options: HeatmapOptions);
 
+/**
+ * `com.google.maps.android.heatmaps.Gradient` on Android, `GMUGradient` on iOS.
+ */
+export function intoNativeHeatmapGradient(gradients: IGradient[]): any;
+
 export class HeatmapTileProvider implements IHeatmapTileProvider {
 	constructor(options?: HeatmapOptions);
 	static fromNative: (nativeHeatmap: any) => HeatmapTileProvider | null;

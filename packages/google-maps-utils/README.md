@@ -3,7 +3,41 @@
 ```javascript
 ns plugin add @nativescript/google-maps-utils
 ```
-*Requires google maps plugin [@nativescript/google-maps](packages/google-maps/README.md)* 
+*Requires the Google Maps plugin [@nativescript/google-maps](../google-maps/README.md) 2.x.*
+
+## Requirements
+
+| | Minimum |
+|:--|:--|
+| `@nativescript/google-maps` | 2.0.0 |
+| NativeScript CLI | 8.9.0 (plugin-level Swift Package Manager support via `SPMPackages`) |
+| `@nativescript/android` | 8.9.2 (Android Gradle Plugin 8.9.1+ and Kotlin 2.2+ are needed by `android-maps-utils` 4.5.x) |
+| iOS deployment target | 16.0 |
+| Android `minSdkVersion` | 23 |
+| Android `compileSdkVersion` | 36 (`android-maps-utils` 4.5.x depends on `androidx.core` 1.17, which requires it) |
+
+Native libraries bundled by this version:
+
+- **iOS:** [google-maps-ios-utils](https://github.com/googlemaps/google-maps-ios-utils) `7.1.3` (`GoogleMapsUtils`), installed with Swift Package Manager (declared in the plugin's `nativescript.config.ts`). It resolves against the `GoogleMaps` package added by `@nativescript/google-maps`.
+- **Android:** `com.google.maps.android:android-maps-utils:4.5.2`.
+
+## Migrating from 1.x
+
+1. **Upgrade `@nativescript/google-maps` to 2.x** and follow its [migration notes](../google-maps/README.md#migrating-from-1x) (iOS 16 deployment target, Swift Package Manager, Android `minSdkVersion` 23). Version 2.x of this plugin relies on the shared map-listener helpers added in `@nativescript/google-maps` 2.0.
+2. **iOS uses Swift Package Manager instead of CocoaPods.** The `Google-Maps-iOS-Utils` CocoaPod is no longer installed; remove any `pod 'Google-Maps-iOS-Utils'` / `pod 'GoogleMaps'` entries from `App_Resources/iOS/Podfile` and run `ns clean`.
+3. **Android `compileSdkVersion` 36.** Set `compileSdkVersion 36` in `App_Resources/Android/app.gradle` (or install the Android 36 SDK platform so the CLI picks it up).
+4. **Import paths changed:**
+   - `@nativescript/google-maps-utils/experimental/datalayer` → `@nativescript/google-maps-utils` (or `@nativescript/google-maps-utils/datalayer`).
+   - `@nativescript/google-maps-utils/experimental/iconfactory` → `@nativescript/google-maps-utils` (or `@nativescript/google-maps-utils/iconfactory`).
+   - `intoNativeHeatmapProvider` and `intoNativeHeatmapGradient` moved from `@nativescript/google-maps-utils/utils` to `@nativescript/google-maps-utils/heatmap`; `intoNativeClusterManager` moved to `@nativescript/google-maps-utils/clustering`. All three are still exported from the package root.
+5. **API changes:**
+   - `IconFactory.makeIcon()` returns an `ImageSource` on both platforms (it returned an `android.graphics.Bitmap` on Android).
+   - `addGeoJson()` / `addKml()` return `null` when the input cannot be parsed.
+   - `GeoJsonLayer` and `ClusterManager` are `Observable`s (`featureTap`, `clusterTap`, `clusterItemTap` events). The `onClusterTap` stub was removed from the typings; listen to `clusterTap` instead.
+6. **Behavior changes:**
+   - Heatmaps on iOS no longer apply plugin-specific defaults (radius `80`, green/red gradient); unset options use the native library defaults, which match Android (radius `20`, opacity `0.7`). Pass `radius` / `gradient` explicitly to keep the old look.
+   - The heatmap `radius` option is now applied on Android (it was previously passed to `maxIntensity`).
+   - On iOS the cluster manager becomes the map's `delegate` and forwards everything it does not handle to the previous delegate, so `map.native.delegate` is no longer the plugin's delegate object once a cluster manager or data layer has been added.
 
 ## Installation
 Install the mixins to the GoogleMaps object

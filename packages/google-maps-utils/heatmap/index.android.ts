@@ -1,5 +1,5 @@
 import { Coordinate, ITileProvider } from '@nativescript/google-maps';
-import { HeatmapOptions, IGradient, IHeatmapTileProvider, WeightedLatLng, intoNativeHeatmapGradient } from './common';
+import { HeatmapOptions, IGradient, IHeatmapTileProvider, WeightedLatLng, heatmapGradientParts } from './common';
 
 export * from './common';
 
@@ -119,4 +119,18 @@ export class HeatmapTileProvider implements ITileProvider, IHeatmapTileProvider 
 	getTile(x: number, y: number, z: number): com.google.android.gms.maps.model.Tile {
 		return this.native.getTile(x, y, z);
 	}
+}
+
+export function intoNativeHeatmapGradient(gradients: IGradient[]): com.google.maps.android.heatmaps.Gradient {
+	const { colors, stops } = heatmapGradientParts(gradients);
+	const _colors = Array.create('int', colors.length);
+	for (let i = 0; i < colors.length; i++) {
+		_colors[i] = colors[i];
+	}
+	const _stops = Array.create('float', stops.length);
+	for (let i = 0; i < stops.length; i++) {
+		_stops[i] = stops[i];
+	}
+
+	return new com.google.maps.android.heatmaps.Gradient(_colors, _stops);
 }

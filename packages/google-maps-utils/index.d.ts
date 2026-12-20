@@ -11,14 +11,14 @@ export * from './heatmap';
 export * from './iconfactory';
 export * from './utils';
 
-export function installMixins();
+export function installMixins(): void;
 
 /**
  * Applies the `GoogleMapUtils` mixins onto the `GoogleMap` class again (already
  * done once by `installMixins`). Useful when the google-maps module was
  * re-required after mixins were installed.
  */
-export function overrideGoogleMap();
+export function overrideGoogleMap(): void;
 
 declare module '@nativescript/google-maps' {
 	interface GoogleMap {
@@ -35,7 +35,7 @@ declare module '@nativescript/google-maps' {
 
 export class GoogleMapUtils {
 	heatmapProvider(options: HeatmapOptions): HeatmapTileProvider;
-	clusterManager(markers: MarkerOptions[]): ClusterManager;
+	clusterManager(markers: MarkerOptions[], options?: ClusterManagerOptions): ClusterManager;
 
 	addGeoJson(geoJson: GeoJSON, styleOptions: IGeometryStyle): GeoJsonLayer | null;
 	removeGeoJson(geoJsonLayer: GeoJsonLayer): void;

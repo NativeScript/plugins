@@ -156,7 +156,9 @@ export abstract class FeatureBase<T = any> {
 
 	/**
 	 * Feature properties. Reading is supported on both platforms. Writing is only
-	 * supported on Android (`GMUFeature.properties` is read-only on iOS).
+	 * supported for `GeoJsonFeature` on Android, where values are stored as strings
+	 * (`GMUFeature.properties` is read-only on iOS; KML placemark properties are
+	 * read-only on both platforms).
 	 */
 	abstract properties: Record<string, any>;
 
@@ -175,8 +177,11 @@ export abstract class FeatureBase<T = any> {
 
 /**
  * Shared base class for a geometry on both platforms. `type` is one of the
- * GeoJSON {@link GeometryType} names on both platforms. See {@link DataLayerBase}
- * for the `native` / `android` / `ios` escape hatches.
+ * GeoJSON {@link GeometryType} names on both platforms. KML `<MultiGeometry>`
+ * (and, on iOS, every GeoJSON Multi* / GeometryCollection, which GMU does not
+ * distinguish) reports the Multi* name its children imply, or `GeometryCollection`
+ * when the children are of mixed types. See {@link DataLayerBase} for the
+ * `native` / `android` / `ios` escape hatches.
  */
 export abstract class GeometryBase<T = any> {
 	abstract readonly native: T;
