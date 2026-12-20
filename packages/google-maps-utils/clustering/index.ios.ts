@@ -21,7 +21,38 @@ export function intoNativeClusterManager(map: GoogleMap, options?: ClusterManage
 	}
 
 	// Tap-event delegate wiring happens in ClusterManager.fromNative.
-	return GMUClusterManager.alloc().initWithMapAlgorithmRenderer(map.native, algorithm, renderer.native);
+	return GMUForwardingClusterManager.alloc().initWithMapAlgorithmRenderer(map.native, algorithm, renderer.native);
+}
+
+/**
+ * GMUClusterManager only forwards the GMSMapViewDelegate methods it implements itself, so
+ * mapViewSnapshotReady:, mapView:didTapMyLocation: and didTapMyLocationButtonForMapView: would
+ * never reach the previous map delegate. This forwards every other selector to `mapDelegate`.
+ *
+ * The NativeScript runtime probes `respondsToSelector:` with `__NativeScript__<name>` selectors
+ * when a native property (such as `mapDelegate`) is read on a JS subclass instance, so those
+ * probes must be answered from the class alone or reading `this.mapDelegate` here recurses.
+ * Likewise super.respondsToSelector re-dispatches to this override, so the class is asked instead.
+ */
+@NativeClass
+class GMUForwardingClusterManager extends GMUClusterManager {
+	respondsToSelector(selector: string): boolean {
+		if (GMUForwardingClusterManager.instancesRespondToSelector(selector)) {
+			return true;
+		}
+		if (selector.startsWith('__NativeScript__')) {
+			return false;
+		}
+		return this.mapDelegate?.respondsToSelector?.(selector) ?? false;
+	}
+
+	forwardingTargetForSelector(selector: string): any {
+		if (selector.startsWith('__NativeScript__')) {
+			return null;
+		}
+		const next = this.mapDelegate;
+		return next?.respondsToSelector?.(selector) ? next : null;
+	}
 }
 
 /**
@@ -113,6 +144,9 @@ export class ClusterManager extends ClusterManagerBase implements IClusterManage
 				// previous delegate. (Re-clustering on camera change is KVO-driven and needs no delegate.)
 				clusterManager.#delegate = GMUClusterManagerDelegateImpl.initWithOwner(new WeakRef(clusterManager));
 				nativeClusterManager.setDelegateMapDelegate(clusterManager.#delegate, map.native.delegate);
+				// setDelegate:mapDelegate: assigns the map delegate before storing mapDelegate; reassign so the
+				// map re-queries which (forwarded) selectors the manager responds to.
+				map.native.delegate = null;
 				map.native.delegate = nativeClusterManager;
 
 				let managers = clusterManagersByMap.get(map);

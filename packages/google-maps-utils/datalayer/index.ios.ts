@@ -247,8 +247,10 @@ class GMUFeatureTapDelegate extends NSObject implements GMSMapViewDelegate {
 		return delegate;
 	}
 
+	// Calling super.respondsToSelector / super.forwardingTargetForSelector from a JS subclass
+	// re-dispatches to these overrides and recurses until the stack overflows; ask the class instead.
 	respondsToSelector(selector: string): boolean {
-		if (super.respondsToSelector(selector)) {
+		if (GMUFeatureTapDelegate.instancesRespondToSelector(selector)) {
 			return true;
 		}
 		return this._next?.respondsToSelector?.(selector) ?? false;
@@ -258,7 +260,7 @@ class GMUFeatureTapDelegate extends NSObject implements GMSMapViewDelegate {
 		if (this._next?.respondsToSelector?.(selector)) {
 			return this._next;
 		}
-		return super.forwardingTargetForSelector(selector);
+		return null;
 	}
 
 	mapViewDidTapMarker(mapView: GMSMapView, marker: GMSMarker): boolean {
