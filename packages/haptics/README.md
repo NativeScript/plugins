@@ -43,6 +43,8 @@ isHapticsSupported: boolean = Haptics.isSupported()
 ```
 Checks if haptics is supported on the device.
 
+On visionOS, which has no haptic feedback generators, `isSupported()` returns `false` and every `Haptics` and `HapticsFallback` method returns without doing anything.
+
 ---
 ### selection()
 

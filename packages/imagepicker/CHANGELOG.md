@@ -1,3 +1,13 @@
+# 6.0.0 (2026-12-10)
+
+### 🚀 Features
+
+- **imagepicker:** visionOS support with PHPickerViewController ([#692](https://github.com/NativeScript/plugins/pull/692))
+
+### ❤️ Thank You
+
+- Nathan Walker
+
 # 5.0.0 (2025-01-29)
 
 ### 🚀 Features
