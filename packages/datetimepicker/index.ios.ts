@@ -28,7 +28,7 @@ export class DateTimePicker extends DateTimePickerBase {
 			DateTimePicker._nativeDialog = DateTimePicker._createNativeDialog(nativeDatePicker, options, style, (result) => {
 				resolve(result);
 			});
-			DateTimePicker._showNativeDialog(DateTimePicker._nativeDialog, nativeDatePicker, style);
+			DateTimePicker._showNativeDialog(DateTimePicker._nativeDialog, nativeDatePicker, options, style);
 		});
 		return pickDate;
 	}
@@ -39,7 +39,7 @@ export class DateTimePicker extends DateTimePickerBase {
 			DateTimePicker._nativeDialog = DateTimePicker._createNativeDialog(nativeTimePicker, options, style, (result) => {
 				resolve(result);
 			});
-			DateTimePicker._showNativeDialog(DateTimePicker._nativeDialog, nativeTimePicker, style);
+			DateTimePicker._showNativeDialog(DateTimePicker._nativeDialog, nativeTimePicker, options, style);
 		});
 		return pickTime;
 	}
@@ -93,15 +93,12 @@ export class DateTimePicker extends DateTimePickerBase {
 	static _createNativeDialog(nativePicker: UIDatePicker, options: PickerOptions, style: DateTimePickerStyle, callback: Function) {
 		const alertTitle = options.title ? options.title : '';
 		const alertController = UIAlertController.alertControllerWithTitleMessagePreferredStyle(alertTitle, DateTimePicker.PICKER_DEFAULT_MESSAGE, UIAlertControllerStyle.ActionSheet);
-		const alertSize = nativePicker.preferredDatePickerStyle === 3 ? 280 : Math.min(alertController.view.frame.size.width, alertController.view.frame.size.height);
-		const pickerViewWidth = UIDevice.currentDevice.userInterfaceIdiom === UIUserInterfaceIdiom.Pad ? DateTimePicker.PICKER_WIDTH_PAD : alertSize - DateTimePicker.PICKER_WIDTH_INSETS;
 
-		let pickerContainerFrameTop = options.title ? DateTimePicker.PICKER_DEFAULT_TITLE_OFFSET : DateTimePicker.PICKER_DEFAULT_OFFSET;
-		if (options.title) {
-			pickerContainerFrameTop += DateTimePicker.PICKER_DEFAULT_TITLE_HEIGHT;
-		}
-		const pickerViewHeight = DateTimePicker.PICKER_DEFAULT_MESSAGE_HEIGHT;
+		const intrinsicPickerHeight = nativePicker.intrinsicContentSize.height;
+		const pickerViewHeight = intrinsicPickerHeight > 0 ? intrinsicPickerHeight : DateTimePicker.PICKER_DEFAULT_MESSAGE_HEIGHT;
+
 		const pickerContainer = UIView.alloc().init();
+		pickerContainer.clipsToBounds = false;
 		let spinnersBackgroundColor = new Color('transparent');
 		let spinnersTextColor = null;
 		if (style) {
@@ -111,33 +108,30 @@ export class DateTimePicker extends DateTimePickerBase {
 		DateTimePicker._applyDialogSpinnersColors(nativePicker, pickerContainer, spinnersTextColor, spinnersBackgroundColor);
 
 		const pickerView = nativePicker;
-		const left = this._isTablet ? 0 : (alertController.view.frame.size.width - pickerViewWidth) / 2 - DateTimePicker.PICKER_WIDTH_INSETS;
-		pickerView.frame = CGRectMake(left, 0, pickerViewWidth, pickerViewHeight);
+		pickerView.clipsToBounds = false;
 		pickerContainer.addSubview(pickerView);
 		DateTimePicker._clearVibrancyEffects(alertController.view);
 
 		const messageLabel = DateTimePicker._findLabelWithText(alertController.view, DateTimePicker.PICKER_DEFAULT_MESSAGE);
 		const messageLabelContainer = DateTimePicker._getLabelContainer(messageLabel);
-		if (this._isTablet) {
-			messageLabelContainer.clipsToBounds = false;
-		} else {
-			messageLabelContainer.clipsToBounds = true;
-		}
+		messageLabel.heightAnchor.constraintEqualToConstant(pickerViewHeight).active = true;
+		// Disable clipping on all ancestor views to prevent wheel picker from being cut off
+		DateTimePicker._disableClipsToBoundsOnAncestors(messageLabelContainer);
 		messageLabelContainer.addSubview(pickerContainer);
 
 		pickerContainer.translatesAutoresizingMaskIntoConstraints = false;
-		pickerContainer.topAnchor.constraintEqualToAnchorConstant(alertController.view.topAnchor, pickerContainerFrameTop).active = true;
+		pickerContainer.topAnchor.constraintEqualToAnchor(options.title ? messageLabel.topAnchor : messageLabelContainer.topAnchor).active = true;
 		pickerContainer.leftAnchor.constraintEqualToAnchor(alertController.view.leftAnchor).active = true;
 		pickerContainer.rightAnchor.constraintEqualToAnchor(alertController.view.rightAnchor).active = true;
-		pickerContainer.bottomAnchor.constraintEqualToAnchor(alertController.view.bottomAnchor).active = true;
+		pickerContainer.heightAnchor.constraintEqualToConstant(pickerViewHeight).active = true;
 
-		if (nativePicker.preferredDatePickerStyle === 3) {
-			pickerView.centerXAnchor.constraintEqualToAnchor(pickerContainer.centerXAnchor).active = true;
-			// pickerView.leftAnchor.constraintEqualToAnchorConstant(pickerContainer.leftAnchor, left).active = true;
-		} else {
-			pickerView.leftAnchor.constraintLessThanOrEqualToAnchorConstant(pickerContainer.leftAnchor, DateTimePicker.PICKER_WIDTH_INSETS).active = true;
-			pickerView.rightAnchor.constraintLessThanOrEqualToAnchorConstant(pickerContainer.rightAnchor, DateTimePicker.PICKER_WIDTH_INSETS).active = true;
-		}
+		// Use auto layout for the picker - constrain to container edges to prevent clipping
+		pickerView.translatesAutoresizingMaskIntoConstraints = false;
+		pickerView.topAnchor.constraintEqualToAnchor(pickerContainer.topAnchor).active = true;
+		pickerView.heightAnchor.constraintEqualToConstant(pickerViewHeight).active = true;
+		// Constrain left and right edges with insets to keep picker within bounds
+		pickerView.leftAnchor.constraintEqualToAnchorConstant(pickerContainer.leftAnchor, DateTimePicker.PICKER_WIDTH_INSETS).active = true;
+		pickerView.rightAnchor.constraintEqualToAnchorConstant(pickerContainer.rightAnchor, -DateTimePicker.PICKER_WIDTH_INSETS).active = true;
 
 		const cancelButtonText = options.cancelButtonText ? options.cancelButtonText : 'Cancel';
 		const okButtonText = options.okButtonText ? options.okButtonText : 'OK';
@@ -163,7 +157,7 @@ export class DateTimePicker extends DateTimePickerBase {
 		return alertController;
 	}
 
-	static _showNativeDialog(nativeDialog: UIAlertController, nativePicker: UIDatePicker, style: DateTimePickerStyle) {
+	static _showNativeDialog(nativeDialog: UIAlertController, nativePicker: UIDatePicker, options: PickerOptions, style: DateTimePickerStyle) {
 		const app = UIApplication.sharedApplication;
 		const win = app.keyWindow || (app.windows && app.windows.count > 0 && app.windows.objectAtIndex(0));
 		let viewController = win.rootViewController;
@@ -172,10 +166,29 @@ export class DateTimePicker extends DateTimePickerBase {
 		}
 
 		if (viewController) {
+			const iosVersion = parseFloat(Device.osVersion);
+			const usesDefaultPhonePlacement = iosVersion >= 26 && !DateTimePicker._isTablet && (!options || options.iosPermittedArrowDirections === undefined);
+			const needsTitleOffset = usesDefaultPhonePlacement && iosVersion < 27 && !!options.title;
+			const positionAboveBottom = (height: number) => {
+				const view = viewController.view;
+				const bottom = view.bounds.origin.y + view.bounds.size.height - view.safeAreaInsets.bottom - DateTimePicker.PICKER_DEFAULT_OFFSET;
+				const top = view.bounds.origin.y + view.safeAreaInsets.top;
+				nativeDialog.popoverPresentationController.sourceRect = CGRectMake(view.bounds.origin.x + view.bounds.size.width / 2.0, Math.max(top, bottom - height - 1), 1.0, 1.0);
+			};
 			if (nativeDialog.popoverPresentationController) {
+				const defaultArrowDirections = usesDefaultPhonePlacement ? UIPopoverArrowDirection.Up : UIPopoverArrowDirection.Any;
+				const sourceRectY = viewController.view.bounds.size.height / 2.0;
 				nativeDialog.popoverPresentationController.sourceView = viewController.view;
-				nativeDialog.popoverPresentationController.sourceRect = CGRectMake(viewController.view.bounds.size.width / 2.0, viewController.view.bounds.size.height / 2.0, 1.0, 1.0);
-				nativeDialog.popoverPresentationController.permittedArrowDirections = UIPopoverArrowDirection.Any;
+				nativeDialog.popoverPresentationController.sourceRect = CGRectMake(viewController.view.bounds.size.width / 2.0, sourceRectY, 1.0, 1.0);
+				nativeDialog.popoverPresentationController.permittedArrowDirections = options && options.iosPermittedArrowDirections !== undefined ? options.iosPermittedArrowDirections : defaultArrowDirections;
+				nativeDialog.popoverPresentationController.canOverlapSourceViewRect = true;
+				if (usesDefaultPhonePlacement) {
+					// UIKit positions the popover from this estimate before presentation.
+					const size = nativeDialog.view.systemLayoutSizeFittingSize(CGSizeMake(viewController.view.bounds.size.width, 0));
+					const titleLabel = needsTitleOffset ? DateTimePicker._findLabelWithText(nativeDialog.view, options.title) : null;
+					const titleHeight = titleLabel && titleLabel.intrinsicContentSize.height > 0 ? titleLabel.intrinsicContentSize.height : 0;
+					positionAboveBottom(Math.max(0, size.height - titleHeight));
+				}
 			}
 
 			viewController.presentViewControllerAnimatedCompletion(nativeDialog, true, () => {});
@@ -251,6 +264,14 @@ export class DateTimePicker extends DateTimePickerBase {
 			return uiView.superview;
 		}
 		return DateTimePicker._getLabelContainer(uiView.superview);
+	}
+
+	private static _disableClipsToBoundsOnAncestors(uiView: UIView) {
+		let current = uiView;
+		while (current) {
+			current.clipsToBounds = false;
+			current = current.superview;
+		}
 	}
 
 	private static _findLabelWithText(uiView: UIView, text: string) {
