@@ -763,13 +763,15 @@ public class KeyboardTrackingView: UIView {
     private func restoreAccessoryWhenReady(retriesRemaining: Int) {
         guard !isCleaningUp, !isSuspended, let accessoryView = _keyboardAccessoryView else { return }
 
-        let window = accessoryView.window ?? self.window
+        let window = self.window ?? accessoryView.window
 
         // Wait until the page is actually back on screen: in a key window with
         // no modal still presented over it. A full-screen modal re-adds us to
         // the window before its dismiss animation finishes, so reclaiming first
         // responder before the presented controller clears would be dropped.
-        let modalStillPresented = window?.rootViewController?.presentedViewController != nil
+        // Ask the host page's own controller, not the window root: when the
+        // page is itself presented, the root always has a presented controller.
+        let modalStillPresented = hostViewController()?.presentedViewController != nil
         let onScreen = (window != nil) && (window?.isKeyWindow ?? false)
 
         if !onScreen || modalStillPresented {
@@ -802,6 +804,15 @@ public class KeyboardTrackingView: UIView {
             return
         }
         finalizeScrollViewHeight()
+    }
+
+    private func hostViewController() -> UIViewController? {
+        var responder: UIResponder? = self.next
+        while let current = responder {
+            if let controller = current as? UIViewController { return controller }
+            responder = current.next
+        }
+        return nil
     }
 
     // MARK: - Keyboard Handling
@@ -959,6 +970,7 @@ public class KeyboardTrackingView: UIView {
         self.textInputView = nil
         self.trackedScrollView = nil
         self.scrollViewRelayoutCallback = nil
+        self.accessoryRelayoutCallback = nil
         self.resignFirstResponder()
     }
     

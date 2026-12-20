@@ -131,7 +131,7 @@ export class InputAccessoryManagerBase {
 	 * The safe-area insets core lays the scroll content out with, in device
 	 * pixels. Zero on Android and for an iOS-managed content inset, as in core.
 	 */
-	public getScrollViewInsets(): { left: number; top: number; right: number; bottom: number } {
+	protected getScrollViewInsets(): { left: number; top: number; right: number; bottom: number } {
 		const scrollView = this.nsScrollViewContainer;
 		const zero = { left: 0, top: 0, right: 0, bottom: 0 };
 		if (!scrollView || typeof scrollView.getSafeAreaInsets !== 'function') return zero;
