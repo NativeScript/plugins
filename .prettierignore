@@ -6,3 +6,5 @@ native-src
 
 /.nx/cache
 /.nx/workspace-data
+# Large generated demo data
+tools/demo/google-maps-utils/geojson.example.ts

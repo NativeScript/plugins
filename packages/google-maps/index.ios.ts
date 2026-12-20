@@ -40,12 +40,13 @@ import {
 	PolygonOptions,
 	PolylineOptions,
 	Style,
+	StyleSpan,
 	TileOverlayOptions,
 	ILocation,
 	LocationTapEvent,
 } from '.';
-import { bearingProperty, JointType, latProperty, lngProperty, MapType, MapViewBase, tiltProperty, zoomProperty } from './common';
-import { deserialize, intoNativeCircleOptions, intoNativeGroundOverlayOptions, intoNativeMarkerOptions, intoNativePolygonOptions, intoNativePolylineOptions, serialize } from './utils';
+import { bearingProperty, CollisionBehavior, JointType, latProperty, lngProperty, MapType, MapViewBase, tiltProperty, zoomProperty } from './common';
+import { deserialize, fromNativeCollisionBehavior, intoNativeCircleOptions, intoNativeCollisionBehavior, intoNativeGroundOverlayOptions, intoNativeMarkerOptions, intoNativePolygonOptions, intoNativePolylineOptions, intoNativeStyleSpans, serialize } from './utils';
 
 export { hueFromColor, intoNativeMarkerOptions } from './utils';
 
@@ -257,6 +258,10 @@ export class Location implements ILocation {
 		return this.native.course;
 	}
 }
+
+// GMSMapView.delegate can be replaced by other code (e.g. google-maps-utils chaining delegates), so the
+// plugin's own delegate is looked up here instead of read back from the map.
+const pluginMapDelegates = new WeakMap<GMSMapView, GMSMapViewDelegateImpl>();
 
 @ObjCClass(GMSMapViewDelegate)
 @NativeClass
@@ -561,9 +566,9 @@ class GMSMapViewDelegateImpl extends NSObject implements GMSMapViewDelegate {
 				next(new ImageSource(image));
 				this._pendingSnapshotRejectQueue.shift();
 			} catch (e) {
-				const next = this._pendingSnapshotResolveQueue.shift();
-				next(e);
 				this._pendingSnapshotResolveQueue.shift();
+				const reject = this._pendingSnapshotRejectQueue.shift();
+				reject(e);
 			}
 		}
 	}
@@ -646,7 +651,17 @@ export class MapView extends MapViewBase {
 
 	createNativeView() {
 		MapView._init();
-		const nativeView = GMSMapView.mapWithFrameCamera(CGRectZero, null);
+		let nativeView: GMSMapView;
+		// A cloud mapId (set via the `mapId` attribute) is required for advanced markers and must be
+		// provided through GMSMapViewOptions at construction time.
+		if (this.mapId) {
+			const options = GMSMapViewOptions.new();
+			options.frame = CGRectZero;
+			options.mapID = GMSMapID.mapIDWithIdentifier(this.mapId);
+			nativeView = GMSMapView.alloc().initWithOptions(options);
+		} else {
+			nativeView = GMSMapView.mapWithFrameCamera(CGRectZero, null as any);
+		}
 		this._delegate = GMSMapViewDelegateImpl.initWithOwner(new WeakRef(this));
 		this._indoorDelegate = GMSIndoorDisplayDelegateImpl.initWithOwner(new WeakRef(this));
 		return nativeView;
@@ -656,9 +671,11 @@ export class MapView extends MapViewBase {
 		super.initNativeView();
 		this.nativeView.delegate = this._delegate;
 		this.nativeView.indoorDisplay.delegate = this._indoorDelegate;
+		pluginMapDelegates.set(this.nativeView, this._delegate);
 	}
 
 	public disposeNativeView() {
+		pluginMapDelegates.delete(this.nativeView);
 		this.nativeView.delegate = null;
 		this.nativeView.indoorDisplay.delegate = null;
 		super.disposeNativeView();
@@ -1107,6 +1124,9 @@ export class GoogleMap implements IGoogleMap {
 
 	addPolyline(options: PolylineOptions): Polyline {
 		const polyline = Polyline.fromNative(intoNativePolylineOptions(options));
+		if (Array.isArray(options?.spans)) {
+			polyline._spans = options.spans;
+		}
 		polyline.native.map = this.native;
 		return polyline;
 	}
@@ -1141,7 +1161,12 @@ export class GoogleMap implements IGoogleMap {
 
 	snapshot(): Promise<ImageSource> {
 		return new Promise((resolve, reject) => {
-			const delegate = <GMSMapViewDelegateImpl>this.native.delegate;
+			const current = this.native.delegate;
+			const delegate = pluginMapDelegates.get(this.native) ?? (current instanceof GMSMapViewDelegateImpl ? current : null);
+			if (!delegate) {
+				reject(new Error('google-maps: snapshot() requires a map created by the MapView component.'));
+				return;
+			}
 			delegate._pendingSnapshotRejectQueue.push(reject);
 			delegate._pendingSnapshotResolveQueue.push(resolve);
 			this.native.snapshotViewAfterScreenUpdates(true);
@@ -1211,6 +1236,19 @@ export class Marker extends OverLayBase implements IMarker {
 		} else if (typeof value === 'string') {
 			this._color = new Color(value);
 			this.native.icon = GMSMarker.markerImageWithColor(this._color.ios);
+		}
+	}
+
+	get collisionBehavior(): CollisionBehavior {
+		if (this.native instanceof GMSAdvancedMarker) {
+			return fromNativeCollisionBehavior(this.native.collisionBehavior);
+		}
+		return CollisionBehavior.Required;
+	}
+
+	set collisionBehavior(value: CollisionBehavior) {
+		if (this.native instanceof GMSAdvancedMarker) {
+			this.native.collisionBehavior = intoNativeCollisionBehavior(value);
 		}
 	}
 
@@ -1690,6 +1728,17 @@ export class Polyline extends OverLayBase implements IPolyline {
 		}
 	}
 
+	_spans: StyleSpan[] = [];
+
+	get spans(): StyleSpan[] {
+		return this._spans;
+	}
+
+	set spans(value: StyleSpan[]) {
+		this._spans = Array.isArray(value) ? value : [];
+		this.native.spans = intoNativeStyleSpans(this._spans);
+	}
+
 	startCap: Cap;
 	endCap: Cap;
 }
@@ -2077,4 +2126,4 @@ export class VisibleRegion implements IVisibleRegion {
 
 export class PatternItem implements IPatternItem {}
 export class Cap implements ICap {}
-export { MapType, JointType };
+export { MapType, JointType, CollisionBehavior };

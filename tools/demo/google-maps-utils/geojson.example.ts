@@ -1,4 +1,6 @@
-export const australia = {
+import { GeoJSON } from 'geojson';
+
+export const australia: GeoJSON = {
   "type": "FeatureCollection",
   "features": [
     {

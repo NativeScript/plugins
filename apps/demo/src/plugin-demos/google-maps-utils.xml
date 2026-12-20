@@ -3,12 +3,18 @@
         <ActionBar title="google-maps-utils" icon="" class="action-bar">
         </ActionBar>
     </Page.actionBar>
-    <StackLayout class="p-1">
-			<StackLayout>
-				<Button text="Test google-maps-utils" tap="{{ testIt }}" class="btn btn-primary"/>
-				<map:MapView
-					ready="{{ onMapReady }}"
-				/>
-			</StackLayout>
-    </StackLayout>
+    <GridLayout rows="auto, *">
+        <WrapLayout row="0" class="p-2">
+            <Button text="GeoJSON" tap="{{ testIt }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+            <Button text="KML" tap="{{ testKml }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+            <Button text="Geometry" tap="{{ testGeometry }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+            <Button text="Icon factory" tap="{{ testIconFactory }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+        </WrapLayout>
+        <map:MapView
+            row="1"
+            ready="{{ onMapReady }}"
+            markerTap="{{ onMarkerTap }}"
+            cameraPosition="{{ onCameraPosition }}"
+        />
+    </GridLayout>
 </Page>
