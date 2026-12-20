@@ -98,6 +98,10 @@ export class MapViewBase extends ContentView {
 	bearing: number;
 	tilt: number;
 	preventDefaultMarkerTapBehavior: boolean;
+	/**
+	 * Cloud map ID (required for advanced markers). Read only when the native map is created;
+	 * changing it afterwards has no effect.
+	 */
 	mapId: string;
 }
 

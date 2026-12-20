@@ -259,6 +259,10 @@ export class Location implements ILocation {
 	}
 }
 
+// GMSMapView.delegate can be replaced by other code (e.g. google-maps-utils chaining delegates), so the
+// plugin's own delegate is looked up here instead of read back from the map.
+const pluginMapDelegates = new WeakMap<GMSMapView, GMSMapViewDelegateImpl>();
+
 @ObjCClass(GMSMapViewDelegate)
 @NativeClass
 class GMSMapViewDelegateImpl extends NSObject implements GMSMapViewDelegate {
@@ -562,9 +566,9 @@ class GMSMapViewDelegateImpl extends NSObject implements GMSMapViewDelegate {
 				next(new ImageSource(image));
 				this._pendingSnapshotRejectQueue.shift();
 			} catch (e) {
-				const next = this._pendingSnapshotResolveQueue.shift();
-				next(e);
 				this._pendingSnapshotResolveQueue.shift();
+				const reject = this._pendingSnapshotRejectQueue.shift();
+				reject(e);
 			}
 		}
 	}
@@ -667,9 +671,11 @@ export class MapView extends MapViewBase {
 		super.initNativeView();
 		this.nativeView.delegate = this._delegate;
 		this.nativeView.indoorDisplay.delegate = this._indoorDelegate;
+		pluginMapDelegates.set(this.nativeView, this._delegate);
 	}
 
 	public disposeNativeView() {
+		pluginMapDelegates.delete(this.nativeView);
 		this.nativeView.delegate = null;
 		this.nativeView.indoorDisplay.delegate = null;
 		super.disposeNativeView();
@@ -1118,6 +1124,9 @@ export class GoogleMap implements IGoogleMap {
 
 	addPolyline(options: PolylineOptions): Polyline {
 		const polyline = Polyline.fromNative(intoNativePolylineOptions(options));
+		if (Array.isArray(options?.spans)) {
+			polyline._spans = options.spans;
+		}
 		polyline.native.map = this.native;
 		return polyline;
 	}
@@ -1152,7 +1161,12 @@ export class GoogleMap implements IGoogleMap {
 
 	snapshot(): Promise<ImageSource> {
 		return new Promise((resolve, reject) => {
-			const delegate = <GMSMapViewDelegateImpl>this.native.delegate;
+			const current = this.native.delegate;
+			const delegate = pluginMapDelegates.get(this.native) ?? (current instanceof GMSMapViewDelegateImpl ? current : null);
+			if (!delegate) {
+				reject(new Error('google-maps: snapshot() requires a map created by the MapView component.'));
+				return;
+			}
 			delegate._pendingSnapshotRejectQueue.push(reject);
 			delegate._pendingSnapshotResolveQueue.push(resolve);
 			this.native.snapshotViewAfterScreenUpdates(true);

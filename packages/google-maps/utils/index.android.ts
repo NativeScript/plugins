@@ -57,6 +57,18 @@ export function intoNativeCollisionBehavior(behavior: CollisionBehavior): number
 	}
 }
 
+export function fromNativeCollisionBehavior(behavior: number): CollisionBehavior {
+	const CollisionBehaviors = com.google.android.gms.maps.model.AdvancedMarkerOptions.CollisionBehavior;
+	switch (behavior) {
+		case CollisionBehaviors.OPTIONAL_AND_HIDES_LOWER_PRIORITY:
+			return CollisionBehavior.OptionalAndHidesLowerPriority;
+		case CollisionBehaviors.REQUIRED_AND_HIDES_OPTIONAL:
+			return CollisionBehavior.RequiredAndHidesOptional;
+		default:
+			return CollisionBehavior.Required;
+	}
+}
+
 export function intoNativeGlyph(glyph: Glyph): com.google.android.gms.maps.model.PinConfig.Glyph {
 	const Glyph = com.google.android.gms.maps.model.PinConfig.Glyph;
 	if (glyph?.icon) {
@@ -278,8 +290,10 @@ export function intoNativePolygonOptions(options: PolygonOptions) {
 
 export function intoNativeStyleSpan(span: StyleSpan): com.google.android.gms.maps.model.StyleSpan {
 	const StyleSpan = com.google.android.gms.maps.model.StyleSpan;
-	if (span?.gradient) {
-		const stroke = com.google.android.gms.maps.model.StrokeStyle.gradientBuilder(intoNativeColor(span.gradient.from) as number, intoNativeColor(span.gradient.to) as number).build();
+	const from = intoNativeColor(span?.gradient?.from) as number;
+	const to = intoNativeColor(span?.gradient?.to) as number;
+	if (from != null && to != null) {
+		const stroke = com.google.android.gms.maps.model.StrokeStyle.gradientBuilder(from, to).build();
 		return typeof span.segments === 'number' ? new StyleSpan(stroke, span.segments) : new StyleSpan(stroke);
 	}
 	const color = intoNativeColor(span?.color);
@@ -672,7 +686,16 @@ export function attachNativeMapListeners(map: com.google.android.gms.maps.Google
 }
 
 export function unregisterNativeMapListeners(map: com.google.android.gms.maps.GoogleMap): void {
-	nativeMapListenerHubs.delete(map);
+	const hub = nativeMapListenerHubs.get(map);
+	if (hub) {
+		// The GoogleMap keeps the dispatchers attached after the view is disposed, so drop what they reference.
+		hub.primary = {};
+		hub.cameraIdleListeners.clear();
+		hub.markerClickListeners.clear();
+		hub.polygonClickListeners.clear();
+		hub.polylineClickListeners.clear();
+		nativeMapListenerHubs.delete(map);
+	}
 }
 
 export function addOnCameraIdleListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnCameraIdleListener): void {

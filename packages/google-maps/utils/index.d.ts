@@ -1,4 +1,4 @@
-import { CircleOptions, GroundOverlayOptions, PolygonOptions, PolylineOptions, MarkerOptions, TileOverlayOptions, Glyph, PinConfig, StyleSpan } from '.';
+import { CircleOptions, GroundOverlayOptions, PolygonOptions, PolylineOptions, MarkerOptions, TileOverlayOptions, Glyph, PinConfig, StyleSpan } from '..';
 import { CollisionBehavior, JointType } from '../common';
 
 export function intoNativeMarkerOptions(options: MarkerOptions);

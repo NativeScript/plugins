@@ -355,7 +355,7 @@ export class MapView extends MapViewBase {
 					}),
 				);
 
-				if (owner) {
+				if (owner && !owner._destroyed && owner.mapView === nativeView) {
 					owner._map = map;
 					owner._updateCamera(map, {
 						lat: owner.lat,
@@ -958,6 +958,9 @@ export class GoogleMap implements IGoogleMap {
 		const polyline = Polyline.fromNative(this.native.addPolyline(intoNativePolylineOptions(options)));
 		if (options?.userData) {
 			polyline.userData = options.userData;
+		}
+		if (Array.isArray(options?.spans)) {
+			polyline._spans = options.spans;
 		}
 		return polyline;
 	}

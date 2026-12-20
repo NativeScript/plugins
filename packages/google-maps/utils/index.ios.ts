@@ -276,8 +276,10 @@ export function intoNativePolygonOptions(options: PolygonOptions) {
 }
 
 export function intoNativeStyleSpan(span: StyleSpan): GMSStyleSpan {
-	if (span?.gradient) {
-		const stroke = GMSStrokeStyle.gradientFromColorToColor(intoNativeColor(span.gradient.from) as UIColor, intoNativeColor(span.gradient.to) as UIColor);
+	const from = intoNativeColor(span?.gradient?.from) as UIColor;
+	const to = intoNativeColor(span?.gradient?.to) as UIColor;
+	if (from && to) {
+		const stroke = GMSStrokeStyle.gradientFromColorToColor(from, to);
 		return typeof span.segments === 'number' ? GMSStyleSpan.spanWithStyleSegments(stroke, span.segments) : GMSStyleSpan.spanWithStyle(stroke);
 	}
 	const color = intoNativeColor(span?.color) as UIColor;
