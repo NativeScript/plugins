@@ -98,3 +98,8 @@ CLAUDE.local.md
 .env.local
 .env.*.local
 .envrc
+
+# emitted in place when google-maps-utils compiles google-maps/common.ts through index.d.ts
+packages/google-maps/common.js
+packages/google-maps/common.js.map
+packages/google-maps/common.d.ts
