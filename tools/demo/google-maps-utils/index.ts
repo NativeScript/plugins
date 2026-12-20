@@ -1,6 +1,6 @@
 import { DemoSharedBase } from '../utils';
 import { Color } from '@nativescript/core';
-import { CameraPositionEvent, CameraUpdate, GoogleMap, MapReadyEvent, Marker, MarkerOptions, MarkerTapEvent, PolygonTapEvent, Polyline, PolylineTapEvent } from '@nativescript/google-maps';
+import { CameraPositionEvent, CameraUpdate, GoogleMap, MapReadyEvent, MapView, Marker, MarkerOptions, MarkerTapEvent, PolygonTapEvent, Polyline, PolylineTapEvent } from '@nativescript/google-maps';
 import { ClusterItem, ClusterItemTapEventData, ClusterManager, ClusterManagerBase, ClusterTapEventData, FeatureTapEventData, GeoJsonFeature, GeoJsonLayer, GoogleMapUtils, HeatmapTileProvider, IconFactory, ICON_STYLE, KmlFeature, KmlLayer, computeArea, computeDistanceBetween, computeHeading, computeLength, computeOffset, containsLocation, decodePolyline, encodePolyline, installMixins, interpolate, isLocationOnPath } from '@nativescript/google-maps-utils';
 import { australia } from './geojson.example';
 import { placemarks } from './kml.example';
@@ -84,6 +84,17 @@ export class DemoSharedGoogleMapsUtils extends DemoSharedBase {
 		}
 
 		this.kml = this.map.addKml(placemarks);
+
+		this.kml.on(KmlLayer.featureTapEvent, (args: FeatureTapEventData<KmlFeature>) => {
+			const feature = args.feature;
+			console.log(`KML placemark tapped: ${feature.properties?.name}, geometry type: ${feature.geometry?.type}`);
+		});
+
+		const features = this.kml.features;
+		console.log(`KmlLayer: ${features.length} placemarks`);
+		features.forEach((feature) => {
+			console.log(`placemark: ${feature.properties?.name}, geometry type: ${feature.geometry?.type}, styleId: ${feature.styleId}`);
+		});
 	}
 
 	/**
@@ -178,7 +189,7 @@ export class DemoSharedGoogleMapsUtils extends DemoSharedBase {
 
 		// polygon/polyline event names don't match the `<name>Event` static the XML builder looks for,
 		// so they're subscribed in code (markerTap/cameraPosition do match and stay in the markup).
-		const mapView = args.object as any;
+		const mapView = args.object as MapView;
 		mapView.on('polygon', (a: PolygonTapEvent) => this.onPolygonTap(a));
 		mapView.on('polyline', (a: PolylineTapEvent) => this.onPolylineTap(a));
 

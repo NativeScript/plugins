@@ -1,6 +1,6 @@
 import { DemoSharedBase } from '../utils';
 import { Color, ImageSource } from '@nativescript/core';
-import { CameraPositionEvent, CameraUpdate, Circle, CircleTapEvent, CollisionBehavior, GoogleMap, GroundOverlay, GroundOverlayTapEvent, InfoWindowEvent, MapReadyEvent, MapTapEvent, MapType, Marker, MarkerTapEvent, PoiTapEvent, Polygon, PolygonTapEvent, Polyline, PolylineTapEvent, TileOverlay, UrlTileProvider } from '@nativescript/google-maps';
+import { CameraPositionEvent, CameraUpdate, Circle, CircleTapEvent, CollisionBehavior, GoogleMap, GroundOverlay, GroundOverlayTapEvent, InfoWindowEvent, MapReadyEvent, MapTapEvent, MapType, MapView, Marker, MarkerTapEvent, PoiTapEvent, Polygon, PolygonTapEvent, Polyline, PolylineTapEvent, TileOverlay, UrlTileProvider } from '@nativescript/google-maps';
 import { DEMO_IMAGE_BASE64 } from './demo-image';
 
 const SAN_FRANCISCO = { lat: 37.7749, lng: -122.4194 };
@@ -346,6 +346,7 @@ export class DemoSharedGoogleMaps extends DemoSharedBase {
 		try {
 			this.map.myLocationEnabled = this.myLocationOn;
 		} catch (err) {
+			this.myLocationOn = !this.myLocationOn;
 			// Needs location permission; grant it in the app to see the blue dot.
 			console.log(`myLocation could not be enabled (permission?): ${err}`);
 		}
@@ -418,7 +419,7 @@ export class DemoSharedGoogleMaps extends DemoSharedBase {
 		this.map = args.map;
 		this.map.animateCamera(CameraUpdate.fromCoordinate(SAN_FRANCISCO, 13));
 
-		const mapView = args.object as any;
+		const mapView = args.object as MapView;
 		mapView.on('circle', (a: CircleTapEvent) => this.onCircleTap(a));
 		mapView.on('polygon', (a: PolygonTapEvent) => this.onPolygonTap(a));
 		mapView.on('polyline', (a: PolylineTapEvent) => this.onPolylineTap(a));

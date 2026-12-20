@@ -1,14 +1,68 @@
-<Page xmlns="http://schemas.nativescript.org/tns.xsd" navigatingTo="navigatingTo" class="page">
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" xmlns:map="@nativescript/google-maps" navigatingTo="navigatingTo" class="page">
     <Page.actionBar>
         <ActionBar title="google-maps" icon="" class="action-bar">
         </ActionBar>
     </Page.actionBar>
-    <StackLayout class="p-4">
-        <ScrollView class="h-full">
-          <StackLayout>
-            <Button text="Test google-maps" tap="{{ testIt }}" class="btn btn-primary"/>
+    <GridLayout rows="220, *">
+        <ScrollView row="0">
+            <StackLayout class="p-2">
+                <Label text="Advanced markers (mapId)" class="text-sm font-bold m-1"/>
+                <WrapLayout>
+                    <Button text="Styled pins" tap="{{ testStyledPins }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Collision" tap="{{ testCollision }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Styled polyline" tap="{{ testStyledPolyline }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                </WrapLayout>
 
-          </StackLayout>
+                <Label text="Overlays" class="text-sm font-bold m-1"/>
+                <WrapLayout>
+                    <Button text="Marker" tap="{{ addBasicMarker }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Icon marker" tap="{{ addIconMarker }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Circle" tap="{{ addCircle }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Polygon" tap="{{ addPolygon }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Polyline" tap="{{ addPolyline }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Ground overlay" tap="{{ addGroundOverlay }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Tile overlay" tap="{{ addTileOverlay }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                </WrapLayout>
+
+                <Label text="Camera" class="text-sm font-bold m-1"/>
+                <WrapLayout>
+                    <Button text="Animate" tap="{{ animate }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Fit bounds" tap="{{ fitBounds }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Zoom in" tap="{{ zoomIn }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Zoom out" tap="{{ zoomOut }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Move camera" tap="{{ moveCamera }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Read camera" tap="{{ readCamera }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                </WrapLayout>
+
+                <Label text="Settings" class="text-sm font-bold m-1"/>
+                <WrapLayout>
+                    <Button text="Map type" tap="{{ cycleMapType }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Traffic" tap="{{ toggleTraffic }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Buildings" tap="{{ toggleBuildings }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="My location" tap="{{ toggleMyLocation }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="UI controls" tap="{{ toggleUiSettings }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Map style" tap="{{ toggleMapStyle }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                </WrapLayout>
+
+                <Label text="Utility" class="text-sm font-bold m-1"/>
+                <WrapLayout>
+                    <Button text="Snapshot" tap="{{ takeSnapshot }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Projection" tap="{{ projectionInfo }}" class="bg-blue-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                    <Button text="Clear" tap="{{ clear }}" class="bg-red-500 rounded-full text-white text-xs px-3 py-2 m-1"/>
+                </WrapLayout>
+            </StackLayout>
         </ScrollView>
-    </StackLayout>
+
+        <!-- mapId is only read when the native map view is created; changing it later has no effect. -->
+        <map:MapView
+            row="1"
+            mapId="DEMO_MAP_ID"
+            ready="{{ onMapReady }}"
+            mapTap="{{ onMapTap }}"
+            mapLongPress="{{ onMapLongPress }}"
+            markerTap="{{ onMarkerTap }}"
+            cameraPosition="{{ onCameraPosition }}"
+            infoWindowTap="{{ onInfoWindowTap }}"
+        />
+    </GridLayout>
 </Page>
