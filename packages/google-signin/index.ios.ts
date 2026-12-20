@@ -207,8 +207,8 @@ export class GoogleSignin {
 					reject(GoogleError.fromNative(error));
 				} else {
 					resolve({
-						idToken: auth?.idToken.tokenString,
-						accessToken: auth?.accessToken.tokenString,
+						idToken: auth?.idToken?.tokenString,
+						accessToken: auth?.accessToken?.tokenString,
 					});
 				}
 			});
