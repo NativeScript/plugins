@@ -15,6 +15,7 @@
 					"packages/google-maps-utils/*.md",
 					"packages/google-maps-utils/index.d.ts",
 					"packages/google-maps-utils/*/index.d.ts",
+					"packages/google-maps-utils/nativescript.config.ts",
 					"LICENSE",
 					{
 						"glob": "**/*",
