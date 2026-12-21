@@ -1,3 +1,22 @@
+# 2.0.0 (2026-12-21)
+
+### 🚀 Features
+
+- ⚠️  **google-maps:** Google Maps SDK iOS 10.15 (SPM) / Android 20.0, maps-utils update ([#669](https://github.com/NativeScript/plugins/pull/669))
+
+### 🩹 Fixes
+
+- **google-maps:** keep info window, marker drag and ground overlay events with utils managers attached ([d141b3b](https://github.com/NativeScript/plugins/commit/d141b3b))
+
+### ⚠️  Breaking Changes
+
+- **google-maps:** @nativescript/google-maps: iOS installs the Google Maps SDK for iOS 10.15.0 via Swift Package Manager (plugin nativescript.config.ts) instead of the GoogleMaps 8.4 CocoaPod; requires NativeScript CLI 8.9.0+ and an iOS deployment target of 16.0 (IPHONEOS_DEPLOYMENT_TARGET = 16.0 in App_Resources/iOS/build.xcconfig). Remove any `pod 'GoogleMaps'` lines from App_Resources/iOS/Podfile. Android uses play-services-maps 20.0.0, which requires minSdkVersion 23. The objc!GoogleMapsBase.d.ts typings were removed (merged into GoogleMaps). On Android the plugin now owns the camera-idle, marker-click, polygon-click and polyline-click listeners; use the addOn*/removeOn* helpers from @nativescript/google-maps/utils instead of setting them on map.native directly.
+
+### ❤️ Thank You
+
+- Dylan Llewellyn @herefishyfish
+- Nathan Walker
+
 ## 1.8.0 (2025-05-29)
 
 ### 🚀 Features

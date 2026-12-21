@@ -1,3 +1,17 @@
+# 10.0.0 (2026-12-21)
+
+### 🚀 Features
+
+- ⚠️  **geolocation:** migrate to @nativescript-community/perms v3 ([#675](https://github.com/NativeScript/plugins/pull/675))
+
+### ⚠️  Breaking Changes
+
+- **geolocation:** requires @nativescript-community/perms v3. Apps pinning
+
+### ❤️ Thank You
+
+- Nathan Walker
+
 ## 9.2.0 (2026-12-20)
 
 This was a version bump only for geolocation to align it with other projects, there were no code changes.

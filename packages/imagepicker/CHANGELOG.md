@@ -1,3 +1,25 @@
+# 7.0.0 (2026-12-21)
+
+### 🚀 Features
+
+- ⚠️  **imagepicker:** use PHPickerViewController on iOS, add onProgress ([#681](https://github.com/NativeScript/plugins/pull/681))
+- ⚠️  **imagepicker:** migrate to @nativescript-community/perms v3 ([#677](https://github.com/NativeScript/plugins/pull/677))
+
+### 🩹 Fixes
+
+- **imagepicker:** bound Android video thumbnails to the MINI_KIND size ([8c8c1f2](https://github.com/NativeScript/plugins/commit/8c8c1f2))
+- **imagepicker:** read video thumbnail and duration from content:// URIs on Android ([7b58588](https://github.com/NativeScript/plugins/commit/7b58588))
+
+### ⚠️  Breaking Changes
+
+- **imagepicker:** iOS 14 is now the minimum; create() throws on earlier
+- **imagepicker:** `AuthorizationResult.details` is now `MultiResult | Status`
+
+### ❤️ Thank You
+
+- Nathan Walker
+- Steve McNiven-Scott
+
 # 6.0.0 (2026-12-10)
 
 ### 🚀 Features

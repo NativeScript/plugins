@@ -1,3 +1,17 @@
+# 8.0.0 (2026-12-21)
+
+### 🚀 Features
+
+- ⚠️  **camera:** migrate to @nativescript-community/perms v3 ([#676](https://github.com/NativeScript/plugins/pull/676))
+
+### ⚠️  Breaking Changes
+
+- **camera:** requires @nativescript-community/perms v3. Apps pinning
+
+### ❤️ Thank You
+
+- Nathan Walker
+
 # 7.0.0 (2025-02-14)
 
 ### 🚀 Features
