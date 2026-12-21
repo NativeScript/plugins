@@ -180,17 +180,41 @@ async function toSelection(selectedAsset: ImageAsset, total: number, index?: num
 	}
 
 	if (item.type == 'video') {
-		const thumb = android.media.ThumbnailUtils.createVideoThumbnail(item.path, android.provider.MediaStore.Video.Thumbnails.MINI_KIND);
-		const retriever = new android.media.MediaMetadataRetriever();
-		retriever.setDataSource(item.path);
-		item.thumbnail = new ImageSource(thumb);
-		const time = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
-		item.duration = parseInt(time) / 1000;
+		readVideoInfo(item);
 	}
 	// Android has no download progress to report, so the only
 	// notification per item is that it has finished.
 	onProgress?.({ index: index ?? 0, total, fraction: 1 });
 	return item;
+}
+
+// Thumbnail and duration are best effort: a video the retriever cannot read
+// still resolves as a selection, just without them.
+function readVideoInfo(item: ImagePickerSelection) {
+	const retriever = new android.media.MediaMetadataRetriever();
+	try {
+		if (item.path.startsWith('content://')) {
+			retriever.setDataSource(Utils.android.getApplicationContext(), android.net.Uri.parse(item.path));
+		} else {
+			retriever.setDataSource(item.path);
+		}
+		const frame = retriever.getFrameAtTime();
+		if (frame) {
+			item.thumbnail = new ImageSource(frame);
+		}
+		const duration = parseInt(retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+		if (!isNaN(duration)) {
+			item.duration = duration / 1000;
+		}
+	} catch (e) {
+		console.warn(`imagepicker: could not read video info for ${item.path}: ${e?.message ?? e}`);
+	} finally {
+		try {
+			retriever.release();
+		} catch (e) {
+			// release() is declared to throw IOException on API 29+
+		}
+	}
 }
 
 function targetFilename(original: string, index?: number): string {
