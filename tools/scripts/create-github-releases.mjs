@@ -7,6 +7,9 @@
  *   node tools/scripts/create-github-releases.mjs 7.0.0-imagepicker 2.0.0-google-maps
  *   node tools/scripts/create-github-releases.mjs --dry-run --head  # print notes, change nothing
  *
+ * Packages are versioned independently, so "Latest" follows the most recently created stable release
+ * rather than the highest version number.
+ *
  * Tags follow nx.json's releaseTagPattern, "{version}-{projectName}". Requires an authenticated
  * `gh` (GH_TOKEN in CI).
  */
@@ -108,7 +111,7 @@ for (const tag of tags) {
 			run('gh', ['release', 'edit', tag, '--title', title, '--notes-file', '-', `--prerelease=${prerelease}`], notes);
 			console.log(`updated ${tag}`);
 		} else {
-			run('gh', ['release', 'create', tag, '--verify-tag', '--title', title, '--notes-file', '-', '--latest=false', ...(prerelease ? ['--prerelease'] : [])], notes);
+			run('gh', ['release', 'create', tag, '--verify-tag', '--title', title, '--notes-file', '-', ...(prerelease ? ['--prerelease', '--latest=false'] : ['--latest'])], notes);
 			console.log(`created ${tag}`);
 		}
 	} catch (e) {
