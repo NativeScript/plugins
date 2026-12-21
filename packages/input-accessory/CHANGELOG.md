@@ -1,3 +1,13 @@
+## 1.1.0 (2026-12-21)
+
+### 🚀 Features
+
+- **input-accessory:** clear bar on iOS 26+, suspend/restore, collapsed inset ([#686](https://github.com/NativeScript/plugins/pull/686))
+
+### ❤️ Thank You
+
+- Nathan Walker
+
 ## 1.0.3 (2026-06-17)
 
 ### 🩹 Fixes
