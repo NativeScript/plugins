@@ -1,6 +1,6 @@
 import { Color, Utils } from '@nativescript/core';
 import { Coordinate, CoordinateBounds, GoogleMap } from '@nativescript/google-maps';
-import { addOnMarkerClickListener, addOnPolygonClickListener, addOnPolylineClickListener, attachNativeMapListeners, removeOnMarkerClickListener, removeOnPolygonClickListener, removeOnPolylineClickListener } from '@nativescript/google-maps/utils';
+import { addMapObjectManagerListeners, addOnMarkerClickListener, addOnPolygonClickListener, addOnPolylineClickListener, attachNativeMapListeners, removeMapObjectManagerListeners, removeOnMarkerClickListener, removeOnPolygonClickListener, removeOnPolylineClickListener } from '@nativescript/google-maps/utils';
 import { intoColor } from '../utils/common';
 import { DataLayerBase, FeatureBase, FeatureTapEventData, GeometryBase, GeometryCoordinates, GeometryType, IGeometryStyle, normalizeGeometryStyle } from './common';
 
@@ -57,6 +57,40 @@ function reattachNativeMapListenersAfterRendererInit(map: com.google.android.gms
 			run: () => attachNativeMapListeners(map),
 		}),
 	);
+}
+
+interface LayerManagers {
+	marker: com.google.maps.android.collections.MarkerManager;
+	polygon: com.google.maps.android.collections.PolygonManager;
+	polyline: com.google.maps.android.collections.PolylineManager;
+	groundOverlay: com.google.maps.android.collections.GroundOverlayManager;
+}
+
+function createLayerManagers(map: com.google.android.gms.maps.GoogleMap): LayerManagers {
+	return {
+		marker: new com.google.maps.android.collections.MarkerManager(map),
+		polygon: new com.google.maps.android.collections.PolygonManager(map),
+		polyline: new com.google.maps.android.collections.PolylineManager(map),
+		groundOverlay: new com.google.maps.android.collections.GroundOverlayManager(map),
+	};
+}
+
+function addLayerManagerListeners(map: com.google.android.gms.maps.GoogleMap, managers: LayerManagers) {
+	if (managers) {
+		addMapObjectManagerListeners(map, managers.marker);
+		addMapObjectManagerListeners(map, managers.polygon);
+		addMapObjectManagerListeners(map, managers.polyline);
+		addMapObjectManagerListeners(map, managers.groundOverlay);
+	}
+}
+
+function removeLayerManagerListeners(map: com.google.android.gms.maps.GoogleMap, managers: LayerManagers) {
+	if (managers) {
+		removeMapObjectManagerListeners(map, managers.marker);
+		removeMapObjectManagerListeners(map, managers.polygon);
+		removeMapObjectManagerListeners(map, managers.polyline);
+		removeMapObjectManagerListeners(map, managers.groundOverlay);
+	}
 }
 
 /** Every placemark in the KML document, including those nested in `<Document>` / `<Folder>` containers. */
@@ -320,6 +354,7 @@ export class GeometryStyle implements IGeometryStyle {
 export class GeoJsonLayer extends DataLayerBase<com.google.maps.android.data.geojson.GeoJsonLayer> {
 	#native: com.google.maps.android.data.geojson.GeoJsonLayer;
 	#map: com.google.android.gms.maps.GoogleMap;
+	#managers: LayerManagers;
 	#markerClickListener: com.google.android.gms.maps.GoogleMap.OnMarkerClickListener;
 	#polygonClickListener: com.google.android.gms.maps.GoogleMap.OnPolygonClickListener;
 	#polylineClickListener: com.google.android.gms.maps.GoogleMap.OnPolylineClickListener;
@@ -330,7 +365,9 @@ export class GeoJsonLayer extends DataLayerBase<com.google.maps.android.data.geo
 		if (map && geoJson) {
 			this.#map = map.native;
 			const json = typeof geoJson === 'string' ? geoJson : JSON.stringify(geoJson);
-			this.#native = new com.google.maps.android.data.geojson.GeoJsonLayer(map.native, new org.json.JSONObject(json));
+			this.#managers = createLayerManagers(map.native);
+			const m = this.#managers;
+			this.#native = new com.google.maps.android.data.geojson.GeoJsonLayer(map.native, new org.json.JSONObject(json), m.marker, m.polygon, m.polyline, m.groundOverlay);
 			reattachNativeMapListenersAfterRendererInit(this.#map);
 
 			this.style = GeometryStyle.fromNative({
@@ -438,6 +475,7 @@ export class GeoJsonLayer extends DataLayerBase<com.google.maps.android.data.geo
 		addOnMarkerClickListener(this.#map, this.#markerClickListener);
 		addOnPolygonClickListener(this.#map, this.#polygonClickListener);
 		addOnPolylineClickListener(this.#map, this.#polylineClickListener);
+		addLayerManagerListeners(this.#map, this.#managers);
 	}
 
 	#uninstallTapHandlers() {
@@ -447,6 +485,7 @@ export class GeoJsonLayer extends DataLayerBase<com.google.maps.android.data.geo
 		removeOnMarkerClickListener(this.#map, this.#markerClickListener);
 		removeOnPolygonClickListener(this.#map, this.#polygonClickListener);
 		removeOnPolylineClickListener(this.#map, this.#polylineClickListener);
+		removeLayerManagerListeners(this.#map, this.#managers);
 	}
 
 	get native() {
@@ -502,6 +541,7 @@ export class GeoJsonLayer extends DataLayerBase<com.google.maps.android.data.geo
 
 export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.KmlLayer> {
 	#native: com.google.maps.android.data.kml.KmlLayer;
+	#managers: LayerManagers;
 
 	#map: com.google.android.gms.maps.GoogleMap;
 	#markerClickListener: com.google.android.gms.maps.GoogleMap.OnMarkerClickListener;
@@ -513,7 +553,9 @@ export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.Kml
 		if (map && kml) {
 			this.#map = map.native;
 			const stream = new java.io.ByteArrayInputStream(new java.lang.String(kml).getBytes());
-			this.#native = new com.google.maps.android.data.kml.KmlLayer(map.native, stream, Utils.android.getApplicationContext());
+			this.#managers = createLayerManagers(map.native);
+			const m = this.#managers;
+			this.#native = new com.google.maps.android.data.kml.KmlLayer(map.native, stream, Utils.android.getApplicationContext(), m.marker, m.polygon, m.polyline, m.groundOverlay, null);
 			reattachNativeMapListenersAfterRendererInit(this.#map);
 		}
 	}
@@ -591,6 +633,7 @@ export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.Kml
 		addOnMarkerClickListener(this.#map, this.#markerClickListener);
 		addOnPolygonClickListener(this.#map, this.#polygonClickListener);
 		addOnPolylineClickListener(this.#map, this.#polylineClickListener);
+		addLayerManagerListeners(this.#map, this.#managers);
 	}
 
 	#uninstallTapHandlers() {
@@ -600,6 +643,7 @@ export class KmlLayer extends DataLayerBase<com.google.maps.android.data.kml.Kml
 		removeOnMarkerClickListener(this.#map, this.#markerClickListener);
 		removeOnPolygonClickListener(this.#map, this.#polygonClickListener);
 		removeOnPolylineClickListener(this.#map, this.#polylineClickListener);
+		removeLayerManagerListeners(this.#map, this.#managers);
 	}
 
 	get native() {

@@ -1,6 +1,6 @@
 import { ImageSource, Utils } from '@nativescript/core';
 import { GoogleMap, MarkerOptions } from '@nativescript/google-maps';
-import { addOnCameraIdleListener, addOnMarkerClickListener, attachNativeMapListeners, hueFromColor } from '@nativescript/google-maps/utils';
+import { addInfoWindowAdapter, addOnCameraIdleListener, addOnInfoWindowClickListener, addOnInfoWindowLongClickListener, addOnMarkerClickListener, addOnMarkerDragListener, attachNativeMapListeners, hueFromColor } from '@nativescript/google-maps/utils';
 import { intoNativeColor } from '../utils/common';
 import { ClusterItemTapEventData, ClusterManagerBase, ClusterManagerOptions, ClusterTapEventData, IClusterManager } from './common';
 
@@ -137,6 +137,12 @@ export class ClusterManager extends ClusterManagerBase implements IClusterManage
 				// cluster-marker taps without clobbering google-maps' own listeners.
 				addOnCameraIdleListener(map.native, nativeClusterManager as any);
 				addOnMarkerClickListener(map.native, nativeClusterManager as any);
+				// Marker clicks reach the MarkerManager through the ClusterManager above; the rest go to it directly.
+				const markerManager = nativeClusterManager.getMarkerManager();
+				addOnMarkerDragListener(map.native, markerManager);
+				addOnInfoWindowClickListener(map.native, markerManager);
+				addOnInfoWindowLongClickListener(map.native, markerManager);
+				addInfoWindowAdapter(map.native, markerManager);
 
 				// The native ClusterManager's MarkerManager posts a main-looper task that installs itself as
 				// the map's OnMarkerClickListener (and drag/info-window listeners), replacing the hub's
