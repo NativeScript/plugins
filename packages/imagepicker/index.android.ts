@@ -198,7 +198,7 @@ function readVideoInfo(item: ImagePickerSelection) {
 		} else {
 			retriever.setDataSource(item.path);
 		}
-		const frame = retriever.getFrameAtTime();
+		const frame = videoThumbnailFrame(retriever);
 		if (frame) {
 			item.thumbnail = new ImageSource(frame);
 		}
@@ -215,6 +215,37 @@ function readVideoInfo(item: ImagePickerSelection) {
 			// release() is declared to throw IOException on API 29+
 		}
 	}
+}
+
+// Matches the bounds of the MINI_KIND thumbnails; a full-resolution frame of a 4K video is ~33 MB.
+const THUMBNAIL_MAX_WIDTH = 512;
+const THUMBNAIL_MAX_HEIGHT = 384;
+
+function videoThumbnailFrame(retriever: android.media.MediaMetadataRetriever): android.graphics.Bitmap | null {
+	const MMR = android.media.MediaMetadataRetriever;
+	if (android.os.Build.VERSION.SDK_INT >= 27) {
+		// getScaledFrameAtTime also scales smaller videos up, so only use it when the video exceeds the bounds.
+		// Width/height are reported before rotation, hence the orientation-agnostic comparison.
+		const w = parseInt(retriever.extractMetadata(MMR.METADATA_KEY_VIDEO_WIDTH));
+		const h = parseInt(retriever.extractMetadata(MMR.METADATA_KEY_VIDEO_HEIGHT));
+		if (w > 0 && h > 0 && Math.max(w, h) <= THUMBNAIL_MAX_WIDTH && Math.min(w, h) <= THUMBNAIL_MAX_HEIGHT) {
+			return retriever.getFrameAtTime(-1, MMR.OPTION_CLOSEST_SYNC);
+		}
+		return retriever.getScaledFrameAtTime(-1, MMR.OPTION_CLOSEST_SYNC, THUMBNAIL_MAX_WIDTH, THUMBNAIL_MAX_HEIGHT);
+	}
+	const frame = retriever.getFrameAtTime();
+	if (!frame) {
+		return null;
+	}
+	const scale = Math.min(THUMBNAIL_MAX_WIDTH / frame.getWidth(), THUMBNAIL_MAX_HEIGHT / frame.getHeight());
+	if (scale >= 1) {
+		return frame;
+	}
+	const scaled = android.graphics.Bitmap.createScaledBitmap(frame, Math.max(1, Math.round(frame.getWidth() * scale)), Math.max(1, Math.round(frame.getHeight() * scale)), true);
+	if (scaled !== frame) {
+		frame.recycle();
+	}
+	return scaled;
 }
 
 function targetFilename(original: string, index?: number): string {
