@@ -6,7 +6,7 @@
 
 ### ⚠️  Breaking Changes
 
-- **contacts:** requires @nativescript-community/perms v3. Apps pinning
+- **contacts:** requires @nativescript-community/perms v3. Apps pinning perms v2 must upgrade alongside this release.
 
 ### ❤️ Thank You
 

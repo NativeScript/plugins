@@ -1,11 +1,8 @@
 ## 2.0.1 (2026-12-21)
 
-### 🚀 Features
-
-- input accessory ([#659](https://github.com/NativeScript/plugins/pull/659))
-
 ### 🩹 Fixes
 
+- **apple-sign-in:** declare the authorization controller delegate as a top-level native class ([#659](https://github.com/NativeScript/plugins/pull/659))
 - **apple-sign-in:** return identityToken, authorizationCode as String not native iOS Object ([#653](https://github.com/NativeScript/plugins/pull/653))
 
 ### ❤️ Thank You

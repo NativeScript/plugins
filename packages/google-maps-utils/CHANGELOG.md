@@ -10,7 +10,7 @@
 
 ### ⚠️  Breaking Changes
 
-- **google-maps:** @nativescript/google-maps: iOS installs the Google Maps SDK for iOS 10.15.0 via Swift Package Manager (plugin nativescript.config.ts) instead of the GoogleMaps 8.4 CocoaPod; requires NativeScript CLI 8.9.0+ and an iOS deployment target of 16.0 (IPHONEOS_DEPLOYMENT_TARGET = 16.0 in App_Resources/iOS/build.xcconfig). Remove any `pod 'GoogleMaps'` lines from App_Resources/iOS/Podfile. Android uses play-services-maps 20.0.0, which requires minSdkVersion 23. The objc!GoogleMapsBase.d.ts typings were removed (merged into GoogleMaps). On Android the plugin now owns the camera-idle, marker-click, polygon-click and polyline-click listeners; use the addOn*/removeOn* helpers from @nativescript/google-maps/utils instead of setting them on map.native directly.
+- **google-maps-utils:** requires @nativescript/google-maps 2.x. iOS installs google-maps-ios-utils 7.1.3 via Swift Package Manager instead of the Google-Maps-iOS-Utils CocoaPod (iOS 16.0, NativeScript CLI 8.9.0+). Android uses android-maps-utils 4.5.2, which requires compileSdkVersion 36, minSdkVersion 23 and @nativescript/android 8.9.2+ (AGP 8.9.1+, Kotlin 2.2+). `experimental/datalayer` and `experimental/iconfactory` import paths were removed (import from the package root, `/datalayer` or `/iconfactory`). `intoNativeHeatmapProvider`, `intoNativeHeatmapGradient` and `intoNativeClusterManager` moved from `/utils` to `/heatmap` and `/clustering` (still exported from the root). `IconFactory.makeIcon()` returns an ImageSource on Android instead of a Bitmap. `addGeoJson()`/`addKml()` return null for unparsable input. iOS heatmaps use the native default radius (20) and gradient instead of radius 80 with a green/red gradient.
 
 ### ❤️ Thank You
 

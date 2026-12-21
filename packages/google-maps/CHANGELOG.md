@@ -10,7 +10,7 @@
 
 ### ⚠️  Breaking Changes
 
-- **google-maps:** @nativescript/google-maps: iOS installs the Google Maps SDK for iOS 10.15.0 via Swift Package Manager (plugin nativescript.config.ts) instead of the GoogleMaps 8.4 CocoaPod; requires NativeScript CLI 8.9.0+ and an iOS deployment target of 16.0 (IPHONEOS_DEPLOYMENT_TARGET = 16.0 in App_Resources/iOS/build.xcconfig). Remove any `pod 'GoogleMaps'` lines from App_Resources/iOS/Podfile. Android uses play-services-maps 20.0.0, which requires minSdkVersion 23. The objc!GoogleMapsBase.d.ts typings were removed (merged into GoogleMaps). On Android the plugin now owns the camera-idle, marker-click, polygon-click and polyline-click listeners; use the addOn*/removeOn* helpers from @nativescript/google-maps/utils instead of setting them on map.native directly.
+- **google-maps:** iOS installs the Google Maps SDK for iOS 10.15.0 via Swift Package Manager (plugin nativescript.config.ts) instead of the GoogleMaps 8.4 CocoaPod; requires NativeScript CLI 8.9.0+ and an iOS deployment target of 16.0 (IPHONEOS_DEPLOYMENT_TARGET = 16.0 in App_Resources/iOS/build.xcconfig). Remove any `pod 'GoogleMaps'` lines from App_Resources/iOS/Podfile. Android uses play-services-maps 20.0.0, which requires minSdkVersion 23. The objc!GoogleMapsBase.d.ts typings were removed (merged into GoogleMaps). On Android the plugin now owns the camera-idle, marker-click, polygon-click and polyline-click listeners; use the addOn*/removeOn* helpers from @nativescript/google-maps/utils instead of setting them on map.native directly.
 
 ### ❤️ Thank You
 

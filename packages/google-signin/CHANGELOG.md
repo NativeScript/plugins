@@ -2,7 +2,7 @@
 
 ### 🚀 Features
 
-- google-mobile-ads ([#622](https://github.com/NativeScript/plugins/pull/622))
+- **google-signin:** Android play-services-auth 21.2.0 ([#622](https://github.com/NativeScript/plugins/pull/622))
 
 ### 🩹 Fixes
 

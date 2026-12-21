@@ -4,6 +4,10 @@
 
 - **input-accessory:** clear bar on iOS 26+, suspend/restore, collapsed inset ([#686](https://github.com/NativeScript/plugins/pull/686))
 
+### Behavior Changes
+
+- **input-accessory:** the plugin no longer sets `textContainerInset` (10pt) or forces autocorrection, spell checking, smart quotes/dashes and inline predictions off on the hosted TextView. Size the text with CSS padding and configure input traits on the TextView.
+
 ### ❤️ Thank You
 
 - Nathan Walker

@@ -12,8 +12,8 @@
 
 ### ⚠️  Breaking Changes
 
-- **imagepicker:** iOS 14 is now the minimum; create() throws on earlier
-- **imagepicker:** `AuthorizationResult.details` is now `MultiResult | Status`
+- **imagepicker:** iOS 14 is now the minimum; create() throws on earlier versions. QBImagePickerController and the plugin's CocoaPods dependency are removed. The QB-only options minimumNumberOfSelection, showsNumberOfSelectedAssets, prompt, numberOfColumnsInPortrait and numberOfColumnsInLandscape are deprecated and have no effect. With limited or no photo-library access, items outside the app's access are returned as ImageAssets backed by a file path (a copy in the app's temp folder) instead of a PHAsset.
+- **imagepicker:** `AuthorizationResult.details` is now `MultiResult | Status` rather than `MultiResult | Result`, and perms v3 is required. Apps pinning perms v2 must upgrade alongside this release.
 
 ### ❤️ Thank You
 
