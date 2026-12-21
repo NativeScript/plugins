@@ -1,3 +1,18 @@
+## 2.1.2 (2026-12-21)
+
+### 🚀 Features
+
+- google-mobile-ads ([#622](https://github.com/NativeScript/plugins/pull/622))
+
+### 🩹 Fixes
+
+- **google-signin:** return tokenString instead of GIDToken object on iOS ([#652](https://github.com/NativeScript/plugins/pull/652))
+
+### ❤️ Thank You
+
+- Osei Fortune @triniwiz
+- Przemysław Turek @przemyslawturek
+
 ## 2.1.1 (2025-03-03)
 
 ### 🚀 Features

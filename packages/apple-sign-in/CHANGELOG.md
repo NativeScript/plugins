@@ -1,3 +1,18 @@
+## 2.0.1 (2026-12-21)
+
+### 🚀 Features
+
+- input accessory ([#659](https://github.com/NativeScript/plugins/pull/659))
+
+### 🩹 Fixes
+
+- **apple-sign-in:** return identityToken, authorizationCode as String not native iOS Object ([#653](https://github.com/NativeScript/plugins/pull/653))
+
+### ❤️ Thank You
+
+- Nathan Walker
+- Przemysław Turek @przemyslawturek
+
 # 2.0.0 (2026-01-31)
 
 ### 🩹 Fixes
