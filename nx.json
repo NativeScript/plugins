@@ -19,7 +19,10 @@
 	"targetDefaults": {
 		"build": {
 			"inputs": ["production", "^production"],
-			"cache": true
+			"cache": true,
+			"options": {
+				"skipTypings": true
+			}
 		},
 		"lint": {
 			"inputs": ["default", "{workspaceRoot}/.eslintrc.json"],
