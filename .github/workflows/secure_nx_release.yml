@@ -486,6 +486,20 @@ jobs:
         run: |
           npx nx release publish --projects "${{ steps.taginfo.outputs.project }}" --tag "${{ steps.taginfo.outputs.dist_tag }}" --access public --verbose
 
+      # Main-mode 'next' prereleases are skipped: they have no changelog entry to publish as notes.
+      - name: Create GitHub releases
+        if: ${{ (steps.ctx.outputs.mode == 'dispatch' && steps.ctx.outputs.dry_run != 'true') || steps.ctx.outputs.mode == 'tag' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ steps.ctx.outputs.mode }}" == "tag" ]]; then
+            node tools/scripts/create-github-releases.mjs "${GITHUB_REF_NAME}"
+          else
+            node tools/scripts/create-github-releases.mjs --head
+          fi
+
       - name: Summary
         if: always()
         run: |
