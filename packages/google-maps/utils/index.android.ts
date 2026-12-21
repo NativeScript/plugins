@@ -606,6 +606,15 @@ export interface NativeMapListenerPrimaries {
 	onMarkerClick?: (marker: com.google.android.gms.maps.model.Marker) => boolean;
 	onPolygonClick?: (polygon: com.google.android.gms.maps.model.Polygon) => void;
 	onPolylineClick?: (polyline: com.google.android.gms.maps.model.Polyline) => void;
+	onMarkerDragStart?: (marker: com.google.android.gms.maps.model.Marker) => void;
+	onMarkerDrag?: (marker: com.google.android.gms.maps.model.Marker) => void;
+	onMarkerDragEnd?: (marker: com.google.android.gms.maps.model.Marker) => void;
+	onInfoWindowClick?: (marker: com.google.android.gms.maps.model.Marker) => void;
+	onInfoWindowLongClick?: (marker: com.google.android.gms.maps.model.Marker) => void;
+	onInfoWindowClose?: (marker: com.google.android.gms.maps.model.Marker) => void;
+	getInfoWindow?: (marker: com.google.android.gms.maps.model.Marker) => android.view.View | null;
+	getInfoContents?: (marker: com.google.android.gms.maps.model.Marker) => android.view.View | null;
+	onGroundOverlayClick?: (overlay: com.google.android.gms.maps.model.GroundOverlay) => void;
 }
 
 class NativeMapListenerHub {
@@ -614,6 +623,12 @@ class NativeMapListenerHub {
 	markerClickListeners = new Set<com.google.android.gms.maps.GoogleMap.OnMarkerClickListener>();
 	polygonClickListeners = new Set<com.google.android.gms.maps.GoogleMap.OnPolygonClickListener>();
 	polylineClickListeners = new Set<com.google.android.gms.maps.GoogleMap.OnPolylineClickListener>();
+	markerDragListeners = new Set<com.google.android.gms.maps.GoogleMap.OnMarkerDragListener>();
+	infoWindowClickListeners = new Set<com.google.android.gms.maps.GoogleMap.OnInfoWindowClickListener>();
+	infoWindowLongClickListeners = new Set<com.google.android.gms.maps.GoogleMap.OnInfoWindowLongClickListener>();
+	infoWindowCloseListeners = new Set<com.google.android.gms.maps.GoogleMap.OnInfoWindowCloseListener>();
+	infoWindowAdapters = new Set<com.google.android.gms.maps.GoogleMap.InfoWindowAdapter>();
+	groundOverlayClickListeners = new Set<com.google.android.gms.maps.GoogleMap.OnGroundOverlayClickListener>();
 
 	readonly cameraIdleDispatcher = new com.google.android.gms.maps.GoogleMap.OnCameraIdleListener({
 		onCameraIdle: () => {
@@ -650,6 +665,84 @@ class NativeMapListenerHub {
 			this.primary.onPolylineClick?.(polyline);
 		},
 	});
+
+	readonly markerDragDispatcher = new com.google.android.gms.maps.GoogleMap.OnMarkerDragListener({
+		onMarkerDragStart: (marker) => {
+			this.markerDragListeners.forEach((listener) => listener.onMarkerDragStart(marker));
+			this.primary.onMarkerDragStart?.(marker);
+		},
+		onMarkerDrag: (marker) => {
+			this.markerDragListeners.forEach((listener) => listener.onMarkerDrag(marker));
+			this.primary.onMarkerDrag?.(marker);
+		},
+		onMarkerDragEnd: (marker) => {
+			this.markerDragListeners.forEach((listener) => listener.onMarkerDragEnd(marker));
+			this.primary.onMarkerDragEnd?.(marker);
+		},
+	});
+
+	readonly infoWindowClickDispatcher = new com.google.android.gms.maps.GoogleMap.OnInfoWindowClickListener({
+		onInfoWindowClick: (marker) => {
+			this.infoWindowClickListeners.forEach((listener) => listener.onInfoWindowClick(marker));
+			this.primary.onInfoWindowClick?.(marker);
+		},
+	});
+
+	readonly infoWindowLongClickDispatcher = new com.google.android.gms.maps.GoogleMap.OnInfoWindowLongClickListener({
+		onInfoWindowLongClick: (marker) => {
+			this.infoWindowLongClickListeners.forEach((listener) => listener.onInfoWindowLongClick(marker));
+			this.primary.onInfoWindowLongClick?.(marker);
+		},
+	});
+
+	readonly infoWindowCloseDispatcher = new com.google.android.gms.maps.GoogleMap.OnInfoWindowCloseListener({
+		onInfoWindowClose: (marker) => {
+			this.infoWindowCloseListeners.forEach((listener) => listener.onInfoWindowClose(marker));
+			this.primary.onInfoWindowClose?.(marker);
+		},
+	});
+
+	readonly infoWindowAdapterDispatcher = new com.google.android.gms.maps.GoogleMap.InfoWindowAdapter({
+		getInfoWindow: (marker) => {
+			for (const adapter of this.infoWindowAdapters) {
+				const view = adapter.getInfoWindow(marker);
+				if (view) {
+					return view;
+				}
+			}
+			return this.primary.getInfoWindow?.(marker) ?? null;
+		},
+		getInfoContents: (marker) => {
+			for (const adapter of this.infoWindowAdapters) {
+				const view = adapter.getInfoContents(marker);
+				if (view) {
+					return view;
+				}
+			}
+			return this.primary.getInfoContents?.(marker) ?? null;
+		},
+	});
+
+	readonly groundOverlayClickDispatcher = new com.google.android.gms.maps.GoogleMap.OnGroundOverlayClickListener({
+		onGroundOverlayClick: (overlay) => {
+			this.groundOverlayClickListeners.forEach((listener) => listener.onGroundOverlayClick(overlay));
+			this.primary.onGroundOverlayClick?.(overlay);
+		},
+	});
+
+	clear() {
+		this.primary = {};
+		this.cameraIdleListeners.clear();
+		this.markerClickListeners.clear();
+		this.polygonClickListeners.clear();
+		this.polylineClickListeners.clear();
+		this.markerDragListeners.clear();
+		this.infoWindowClickListeners.clear();
+		this.infoWindowLongClickListeners.clear();
+		this.infoWindowCloseListeners.clear();
+		this.infoWindowAdapters.clear();
+		this.groundOverlayClickListeners.clear();
+	}
 }
 
 const nativeMapListenerHubs: Map<com.google.android.gms.maps.GoogleMap, NativeMapListenerHub> = (globalThis as any).__nsGoogleMapsNativeListenerHubs || ((globalThis as any).__nsGoogleMapsNativeListenerHubs = new Map());
@@ -659,6 +752,12 @@ function attachHub(map: com.google.android.gms.maps.GoogleMap, hub: NativeMapLis
 	map.setOnMarkerClickListener(hub.markerClickDispatcher);
 	map.setOnPolygonClickListener(hub.polygonClickDispatcher);
 	map.setOnPolylineClickListener(hub.polylineClickDispatcher);
+	map.setOnMarkerDragListener(hub.markerDragDispatcher);
+	map.setOnInfoWindowClickListener(hub.infoWindowClickDispatcher);
+	map.setOnInfoWindowLongClickListener(hub.infoWindowLongClickDispatcher);
+	map.setOnInfoWindowCloseListener(hub.infoWindowCloseDispatcher);
+	map.setInfoWindowAdapter(hub.infoWindowAdapterDispatcher);
+	map.setOnGroundOverlayClickListener(hub.groundOverlayClickDispatcher);
 }
 
 export function registerNativeMapListeners(map: com.google.android.gms.maps.GoogleMap, primary: NativeMapListenerPrimaries): void {
@@ -689,11 +788,7 @@ export function unregisterNativeMapListeners(map: com.google.android.gms.maps.Go
 	const hub = nativeMapListenerHubs.get(map);
 	if (hub) {
 		// The GoogleMap keeps the dispatchers attached after the view is disposed, so drop what they reference.
-		hub.primary = {};
-		hub.cameraIdleListeners.clear();
-		hub.markerClickListeners.clear();
-		hub.polygonClickListeners.clear();
-		hub.polylineClickListeners.clear();
+		hub.clear();
 		nativeMapListenerHubs.delete(map);
 	}
 }
@@ -728,4 +823,92 @@ export function addOnPolylineClickListener(map: com.google.android.gms.maps.Goog
 
 export function removeOnPolylineClickListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnPolylineClickListener): void {
 	nativeMapListenerHubs.get(map)?.polylineClickListeners.delete(listener);
+}
+
+export function addOnMarkerDragListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnMarkerDragListener): void {
+	nativeMapListenerHubs.get(map)?.markerDragListeners.add(listener);
+}
+
+export function removeOnMarkerDragListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnMarkerDragListener): void {
+	nativeMapListenerHubs.get(map)?.markerDragListeners.delete(listener);
+}
+
+export function addOnInfoWindowClickListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnInfoWindowClickListener): void {
+	nativeMapListenerHubs.get(map)?.infoWindowClickListeners.add(listener);
+}
+
+export function removeOnInfoWindowClickListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnInfoWindowClickListener): void {
+	nativeMapListenerHubs.get(map)?.infoWindowClickListeners.delete(listener);
+}
+
+export function addOnInfoWindowLongClickListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnInfoWindowLongClickListener): void {
+	nativeMapListenerHubs.get(map)?.infoWindowLongClickListeners.add(listener);
+}
+
+export function removeOnInfoWindowLongClickListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnInfoWindowLongClickListener): void {
+	nativeMapListenerHubs.get(map)?.infoWindowLongClickListeners.delete(listener);
+}
+
+export function addOnInfoWindowCloseListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnInfoWindowCloseListener): void {
+	nativeMapListenerHubs.get(map)?.infoWindowCloseListeners.add(listener);
+}
+
+export function removeOnInfoWindowCloseListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnInfoWindowCloseListener): void {
+	nativeMapListenerHubs.get(map)?.infoWindowCloseListeners.delete(listener);
+}
+
+/** Adapters are asked in registration order; the first non-null view wins, then the map's own adapter. */
+export function addInfoWindowAdapter(map: com.google.android.gms.maps.GoogleMap, adapter: com.google.android.gms.maps.GoogleMap.InfoWindowAdapter): void {
+	nativeMapListenerHubs.get(map)?.infoWindowAdapters.add(adapter);
+}
+
+export function removeInfoWindowAdapter(map: com.google.android.gms.maps.GoogleMap, adapter: com.google.android.gms.maps.GoogleMap.InfoWindowAdapter): void {
+	nativeMapListenerHubs.get(map)?.infoWindowAdapters.delete(adapter);
+}
+
+export function addOnGroundOverlayClickListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnGroundOverlayClickListener): void {
+	nativeMapListenerHubs.get(map)?.groundOverlayClickListeners.add(listener);
+}
+
+export function removeOnGroundOverlayClickListener(map: com.google.android.gms.maps.GoogleMap, listener: com.google.android.gms.maps.GoogleMap.OnGroundOverlayClickListener): void {
+	nativeMapListenerHubs.get(map)?.groundOverlayClickListeners.delete(listener);
+}
+
+type ListenerSlot = [iface: java.lang.Class<any>, add: (map: com.google.android.gms.maps.GoogleMap, listener: any) => void, remove: (map: com.google.android.gms.maps.GoogleMap, listener: any) => void];
+
+function managerListenerSlots(): ListenerSlot[] {
+	const GoogleMap = com.google.android.gms.maps.GoogleMap;
+	return [
+		[GoogleMap.OnMarkerClickListener.class, addOnMarkerClickListener, removeOnMarkerClickListener],
+		[GoogleMap.OnPolygonClickListener.class, addOnPolygonClickListener, removeOnPolygonClickListener],
+		[GoogleMap.OnPolylineClickListener.class, addOnPolylineClickListener, removeOnPolylineClickListener],
+		[GoogleMap.OnMarkerDragListener.class, addOnMarkerDragListener, removeOnMarkerDragListener],
+		[GoogleMap.OnInfoWindowClickListener.class, addOnInfoWindowClickListener, removeOnInfoWindowClickListener],
+		[GoogleMap.OnInfoWindowLongClickListener.class, addOnInfoWindowLongClickListener, removeOnInfoWindowLongClickListener],
+		[GoogleMap.OnInfoWindowCloseListener.class, addOnInfoWindowCloseListener, removeOnInfoWindowCloseListener],
+		[GoogleMap.InfoWindowAdapter.class, addInfoWindowAdapter, removeInfoWindowAdapter],
+		[GoogleMap.OnGroundOverlayClickListener.class, addOnGroundOverlayClickListener, removeOnGroundOverlayClickListener],
+	];
+}
+
+/**
+ * Registers an android-maps-utils object manager (`MarkerManager`, `PolygonManager`, …) for every
+ * map listener interface it implements. Those managers install themselves as the map's listeners
+ * from a task posted to the main looper when they are constructed, so the caller must also call
+ * `attachNativeMapListeners` from a task posted after the manager was created.
+ */
+export function addMapObjectManagerListeners(map: com.google.android.gms.maps.GoogleMap, manager: any): void {
+	for (const [iface, add] of managerListenerSlots()) {
+		if (iface.isInstance(manager)) {
+			add(map, manager);
+		}
+	}
+}
+
+export function removeMapObjectManagerListeners(map: com.google.android.gms.maps.GoogleMap, manager: any): void {
+	for (const [iface, , remove] of managerListenerSlots()) {
+		if (iface.isInstance(manager)) {
+			remove(map, manager);
+		}
+	}
 }

@@ -129,6 +129,7 @@ export class MapView extends MapViewBase {
 	savedBundle = null;
 	_listener: com.google.android.gms.maps.OnMapReadyCallback;
 	_map: com.google.android.gms.maps.GoogleMap;
+	_nativeCallbacks: any;
 	_destroyed = false;
 	createNativeView() {
 		this._destroyed = false;
@@ -137,226 +138,225 @@ export class MapView extends MapViewBase {
 			onMapReady(map: com.google.android.gms.maps.GoogleMap): void {
 				const owner = ref.get?.();
 				container.addView(nativeView as any);
-				(<any>org).nativescript.plugins.google_maps.GoogleMaps.registerMapListeners(
-					map,
-					new (<any>org).nativescript.plugins.google_maps.GoogleMaps.Callback({
-						onMapLoaded() {
-							ref?.get?.().notify({
-								eventName: MapView.mapLoadedEvent,
+				const callbacks = {
+					onMapLoaded() {
+						ref?.get?.().notify({
+							eventName: MapView.mapLoadedEvent,
+							object: ref?.get?.(),
+						});
+					},
+					onCameraEvent(position: com.google.android.gms.maps.model.CameraPosition, event: string, isGesture: boolean) {
+						if (event === 'start') {
+							ref?.get?.().notify(<CameraPositionStartEvent>{
+								eventName: MapView.cameraPositionEvent,
+								object: ref?.get?.(),
+								cameraPosition: CameraPosition.fromNative(position),
+								state: event,
+								isGesture,
+							});
+						} else {
+							ref?.get?.().notify(<CameraPositionEvent>{
+								eventName: MapView.cameraPositionEvent,
+								object: ref?.get?.(),
+								cameraPosition: CameraPosition.fromNative(position),
+								state: event,
+							});
+						}
+					},
+					onMarkerEvent(marker: com.google.android.gms.maps.model.Marker, event: string) {
+						switch (event) {
+							case 'drag':
+								ref?.get?.().notify(<MarkerDragEvent>{
+									eventName: MapView.markerDraggingEvent,
+									object: ref?.get?.(),
+									marker: Marker.fromNative(marker),
+								});
+								break;
+							case 'start':
+								ref?.get?.().notify(<MarkerTapEvent>{
+									eventName: MapView.markerDragStartEvent,
+									object: ref?.get?.(),
+									marker: Marker.fromNative(marker),
+								});
+								break;
+							case 'end':
+								ref?.get?.().notify(<MarkerTapEvent>{
+									eventName: MapView.markerDragEndEvent,
+									object: ref?.get?.(),
+									marker: Marker.fromNative(marker),
+								});
+								break;
+						}
+					},
+					onMapClickEvent(latLng: com.google.android.gms.maps.model.LatLng, isLongClick: boolean) {
+						if (isLongClick) {
+							ref?.get?.().notify(<MapTapEvent>{
+								eventName: MapView.mapLongPressEvent,
+								object: ref?.get?.(),
+								coordinate: {
+									lat: latLng.latitude,
+									lng: latLng.longitude,
+								},
+							});
+						} else {
+							ref?.get?.().notify(<MapTapEvent>{
+								eventName: MapView.mapTapEvent,
+								object: ref?.get?.(),
+								coordinate: {
+									lat: latLng.latitude,
+									lng: latLng.longitude,
+								},
+							});
+						}
+					},
+					onMyLocationEvent(location?: android.location.Location) {
+						if (location) {
+							ref?.get?.().notify(<LocationTapEvent>{
+								eventName: MapView.myLocationTapEvent,
+								object: ref?.get?.(),
+								location: Location.fromNative(location),
+							});
+						} else {
+							ref?.get?.().notify(<EventData>{
+								eventName: MapView.myLocationButtonTapEvent,
 								object: ref?.get?.(),
 							});
-						},
-						onCameraEvent(position: com.google.android.gms.maps.model.CameraPosition, event: string, isGesture: boolean) {
-							if (event === 'start') {
-								ref?.get?.().notify(<CameraPositionStartEvent>{
-									eventName: MapView.cameraPositionEvent,
+						}
+					},
+					onItemClickEvent(item, name: string) {
+						switch (name) {
+							case 'circle':
+								ref?.get?.().notify(<CircleTapEvent>{
+									eventName: MapView.circleTapEvent,
 									object: ref?.get?.(),
-									cameraPosition: CameraPosition.fromNative(position),
-									state: event,
-									isGesture,
+									circle: Circle.fromNative(item),
 								});
-							} else {
-								ref?.get?.().notify(<CameraPositionEvent>{
-									eventName: MapView.cameraPositionEvent,
+								break;
+							case 'polygon':
+								ref?.get?.().notify(<PolygonTapEvent>{
+									eventName: MapView.polygonTapEvent,
 									object: ref?.get?.(),
-									cameraPosition: CameraPosition.fromNative(position),
-									state: event,
+									polygon: Polygon.fromNative(item),
 								});
-							}
-						},
-						onMarkerEvent(marker: com.google.android.gms.maps.model.Marker, event: string) {
-							switch (event) {
-								case 'drag':
-									ref?.get?.().notify(<MarkerDragEvent>{
-										eventName: MapView.markerDraggingEvent,
-										object: ref?.get?.(),
-										marker: Marker.fromNative(marker),
-									});
-									break;
-								case 'start':
-									ref?.get?.().notify(<MarkerTapEvent>{
-										eventName: MapView.markerDragStartEvent,
-										object: ref?.get?.(),
-										marker: Marker.fromNative(marker),
-									});
-									break;
-								case 'end':
-									ref?.get?.().notify(<MarkerTapEvent>{
-										eventName: MapView.markerDragEndEvent,
-										object: ref?.get?.(),
-										marker: Marker.fromNative(marker),
-									});
-									break;
-							}
-						},
-						onMapClickEvent(latLng: com.google.android.gms.maps.model.LatLng, isLongClick: boolean) {
+								break;
+							case 'polyline':
+								ref?.get?.().notify(<PolylineTapEvent>{
+									eventName: MapView.polylineTapEvent,
+									object: ref?.get?.(),
+									polyline: Polyline.fromNative(item),
+								});
+								break;
+							case 'poi':
+								ref?.get?.().notify(<PoiTapEvent>{
+									eventName: MapView.poiTapEvent,
+									object: ref?.get?.(),
+									poi: Poi.fromNative(item),
+								});
+								break;
+							case 'groundOverlay':
+								ref?.get?.().notify(<GroundOverlayTapEvent>{
+									eventName: MapView.groundOverlayTapEvent,
+									object: ref?.get?.(),
+									groundOverlay: GroundOverlay.fromNative(item),
+								});
+								break;
+						}
+					},
+					onInfoWindowEvent(marker: com.google.android.gms.maps.model.Marker, event: string, isLongClick: boolean) {
+						let info = <InfoWindowEvent>{
+							eventName: MapView.infoWindowTapEvent,
+							object: ref?.get?.(),
+							marker: Marker.fromNative(marker),
+						};
+
+						if (event === 'click') {
 							if (isLongClick) {
-								ref?.get?.().notify(<MapTapEvent>{
-									eventName: MapView.mapLongPressEvent,
-									object: ref?.get?.(),
-									coordinate: {
-										lat: latLng.latitude,
-										lng: latLng.longitude,
-									},
-								});
-							} else {
-								ref?.get?.().notify(<MapTapEvent>{
-									eventName: MapView.mapTapEvent,
-									object: ref?.get?.(),
-									coordinate: {
-										lat: latLng.latitude,
-										lng: latLng.longitude,
-									},
-								});
+								info.eventName = MapView.infoWindowLongPressEvent;
 							}
-						},
-						onMyLocationEvent(location?: android.location.Location) {
-							if (location) {
-								ref?.get?.().notify(<LocationTapEvent>{
-									eventName: MapView.myLocationTapEvent,
-									object: ref?.get?.(),
-									location: Location.fromNative(location),
-								});
-							} else {
-								ref?.get?.().notify(<EventData>{
-									eventName: MapView.myLocationButtonTapEvent,
-									object: ref?.get?.(),
-								});
-							}
-						},
-						onItemClickEvent(item, name: string) {
-							switch (name) {
-								case 'circle':
-									ref?.get?.().notify(<CircleTapEvent>{
-										eventName: MapView.circleTapEvent,
-										object: ref?.get?.(),
-										circle: Circle.fromNative(item),
-									});
-									break;
-								case 'polygon':
-									ref?.get?.().notify(<PolygonTapEvent>{
-										eventName: MapView.polygonTapEvent,
-										object: ref?.get?.(),
-										polygon: Polygon.fromNative(item),
-									});
-									break;
-								case 'polyline':
-									ref?.get?.().notify(<PolylineTapEvent>{
-										eventName: MapView.polylineTapEvent,
-										object: ref?.get?.(),
-										polyline: Polyline.fromNative(item),
-									});
-									break;
-								case 'poi':
-									ref?.get?.().notify(<PoiTapEvent>{
-										eventName: MapView.poiTapEvent,
-										object: ref?.get?.(),
-										poi: Poi.fromNative(item),
-									});
-									break;
-								case 'groundOverlay':
-									ref?.get?.().notify(<GroundOverlayTapEvent>{
-										eventName: MapView.groundOverlayTapEvent,
-										object: ref?.get?.(),
-										groundOverlay: GroundOverlay.fromNative(item),
-									});
-									break;
-							}
-						},
-						onInfoWindowEvent(marker: com.google.android.gms.maps.model.Marker, event: string, isLongClick: boolean) {
-							let info = <InfoWindowEvent>{
-								eventName: MapView.infoWindowTapEvent,
+						} else if (event === 'close') {
+							info.eventName = MapView.infoWindowCloseEvent;
+						} else {
+							info = null;
+						}
+
+						if (info) {
+							ref?.get?.().notify?.(info);
+						}
+					},
+					onInfoWindowAdapterEvent(marker: com.google.android.gms.maps.model.Marker, event: string) {
+						const owner: MapView = ref.get?.();
+						if (owner) {
+							let info = <MarkerInfoEvent>{
+								eventName: '',
 								object: ref?.get?.(),
 								marker: Marker.fromNative(marker),
+								view: null,
 							};
 
-							if (event === 'click') {
-								if (isLongClick) {
-									info.eventName = MapView.infoWindowLongPressEvent;
-								}
-							} else if (event === 'close') {
-								info.eventName = MapView.infoWindowCloseEvent;
+							if (event === 'contents') {
+								info.eventName = MapView.markerInfoContentsEvent;
+							} else if (event === 'window') {
+								info.eventName = MapView.markerInfoWindowEvent;
 							} else {
 								info = null;
 							}
 
 							if (info) {
-								ref?.get?.().notify?.(info);
-							}
-						},
-						onInfoWindowAdapterEvent(marker: com.google.android.gms.maps.model.Marker, event: string) {
-							const owner: MapView = ref.get?.();
-							if (owner) {
-								let info = <MarkerInfoEvent>{
-									eventName: '',
-									object: ref?.get?.(),
-									marker: Marker.fromNative(marker),
-									view: null,
-								};
-
-								if (event === 'contents') {
-									info.eventName = MapView.markerInfoContentsEvent;
-								} else if (event === 'window') {
-									info.eventName = MapView.markerInfoWindowEvent;
-								} else {
-									info = null;
-								}
-
-								if (info) {
-									owner.notify(info);
-									if (info.view instanceof View) {
-										let container = (<any>marker)._view as never as GridLayout;
-										if (!container) {
-											container = new GridLayout();
-											(<any>marker)._view = container;
-											const activity = Utils.android.getCurrentActivity();
-											container._setupAsRootView(activity);
-											container._setupUI(activity);
-											container.callLoaded();
-										} else {
-											if (info.view.parent !== container) {
-												container.removeChildren();
-											}
+								owner.notify(info);
+								if (info.view instanceof View) {
+									let container = (<any>marker)._view as never as GridLayout;
+									if (!container) {
+										container = new GridLayout();
+										(<any>marker)._view = container;
+										const activity = Utils.android.getCurrentActivity();
+										container._setupAsRootView(activity);
+										container._setupUI(activity);
+										container.callLoaded();
+									} else {
+										if (info.view.parent !== container) {
+											container.removeChildren();
 										}
-
-										if (!info.view.parent) {
-											container.addChild(info.view);
-										} else if (info.view.parent !== container) {
-											(<GridLayout>info?.view?.parent)?.removeChild?.(info.view);
-											container.addChild(info.view);
-										}
-
-										return info.view.nativeView;
-									} else if (info.view instanceof android.view.View) {
-										return info.view;
 									}
+
+									if (!info.view.parent) {
+										container.addChild(info.view);
+									} else if (info.view.parent !== container) {
+										(<GridLayout>info?.view?.parent)?.removeChild?.(info.view);
+										container.addChild(info.view);
+									}
+
+									return info.view.nativeView;
+								} else if (info.view instanceof android.view.View) {
+									return info.view;
 								}
 							}
+						}
 
-							return null;
-						},
-						onIndoorEvent(object, name: string) {
-							if (name === 'buildingFocused') {
-								ref?.get?.().notify(<ActiveBuildingEvent>{
-									eventName: MapView.activeBuildingEvent,
-									object: ref?.get?.(),
-									building: IndoorBuilding.fromNative(object),
-								});
-							} else if (name === 'levelActivated') {
-								const building: com.google.android.gms.maps.model.IndoorBuilding = object;
-								const level = building.getLevels().get(building.getActiveLevelIndex());
-								ref?.get?.().notify(<ActiveLevelEvent>{
-									eventName: MapView.activeLevelEvent,
-									object: ref?.get?.(),
-									level: IndoorLevel.fromNative(level),
-								});
-							}
-						},
-					}),
-				);
+						return null;
+					},
+					onIndoorEvent(object, name: string) {
+						if (name === 'buildingFocused') {
+							ref?.get?.().notify(<ActiveBuildingEvent>{
+								eventName: MapView.activeBuildingEvent,
+								object: ref?.get?.(),
+								building: IndoorBuilding.fromNative(object),
+							});
+						} else if (name === 'levelActivated') {
+							const building: com.google.android.gms.maps.model.IndoorBuilding = object;
+							const level = building.getLevels().get(building.getActiveLevelIndex());
+							ref?.get?.().notify(<ActiveLevelEvent>{
+								eventName: MapView.activeLevelEvent,
+								object: ref?.get?.(),
+								level: IndoorLevel.fromNative(level),
+							});
+						}
+					},
+				};
+				(<any>org).nativescript.plugins.google_maps.GoogleMaps.registerMapListeners(map, new (<any>org).nativescript.plugins.google_maps.GoogleMaps.Callback(callbacks));
 
 				if (owner && !owner._destroyed && owner.mapView === nativeView) {
 					owner._map = map;
+					owner._nativeCallbacks = callbacks;
 					owner._updateCamera(map, {
 						lat: owner.lat,
 						lng: owner.lng,
@@ -461,6 +461,7 @@ export class MapView extends MapViewBase {
 			unregisterNativeMapListeners(this._map);
 		}
 		this._map = null;
+		this._nativeCallbacks = null;
 		super.disposeNativeView();
 		this._destroyed = true;
 	}
@@ -565,7 +566,17 @@ export class MapView extends MapViewBase {
 
 	_setMapClickListener(map, preventDefaultMarkerTapBehavior?) {
 		const ref = new WeakRef(this);
+		const callbacks = this._nativeCallbacks;
 		registerNativeMapListeners(map, {
+			onMarkerDragStart: (marker) => callbacks?.onMarkerEvent(marker, 'start'),
+			onMarkerDrag: (marker) => callbacks?.onMarkerEvent(marker, 'drag'),
+			onMarkerDragEnd: (marker) => callbacks?.onMarkerEvent(marker, 'end'),
+			onInfoWindowClick: (marker) => callbacks?.onInfoWindowEvent(marker, 'click', false),
+			onInfoWindowLongClick: (marker) => callbacks?.onInfoWindowEvent(marker, 'click', true),
+			onInfoWindowClose: (marker) => callbacks?.onInfoWindowEvent(marker, 'close', false),
+			getInfoWindow: (marker) => callbacks?.onInfoWindowAdapterEvent(marker, 'window') ?? null,
+			getInfoContents: (marker) => callbacks?.onInfoWindowAdapterEvent(marker, 'contents') ?? null,
+			onGroundOverlayClick: (overlay) => callbacks?.onItemClickEvent(overlay, 'groundOverlay'),
 			onCameraIdle: () => {
 				const owner = ref.get?.();
 				owner?.notify(<CameraPositionEvent>{

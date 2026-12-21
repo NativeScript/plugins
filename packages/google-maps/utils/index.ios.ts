@@ -526,6 +526,15 @@ export interface NativeMapListenerPrimaries {
 	onMarkerClick?: (marker: any) => boolean;
 	onPolygonClick?: (polygon: any) => void;
 	onPolylineClick?: (polyline: any) => void;
+	onMarkerDragStart?: (marker: any) => void;
+	onMarkerDrag?: (marker: any) => void;
+	onMarkerDragEnd?: (marker: any) => void;
+	onInfoWindowClick?: (marker: any) => void;
+	onInfoWindowLongClick?: (marker: any) => void;
+	onInfoWindowClose?: (marker: any) => void;
+	getInfoWindow?: (marker: any) => any;
+	getInfoContents?: (marker: any) => any;
+	onGroundOverlayClick?: (overlay: any) => void;
 }
 
 export function registerNativeMapListeners(map: any, primary: NativeMapListenerPrimaries): void {}
@@ -553,3 +562,31 @@ export function removeOnPolygonClickListener(map: any, listener: any): void {}
 export function addOnPolylineClickListener(map: any, listener: any): void {}
 
 export function removeOnPolylineClickListener(map: any, listener: any): void {}
+
+export function addOnMarkerDragListener(map: any, listener: any): void {}
+
+export function removeOnMarkerDragListener(map: any, listener: any): void {}
+
+export function addOnInfoWindowClickListener(map: any, listener: any): void {}
+
+export function removeOnInfoWindowClickListener(map: any, listener: any): void {}
+
+export function addOnInfoWindowLongClickListener(map: any, listener: any): void {}
+
+export function removeOnInfoWindowLongClickListener(map: any, listener: any): void {}
+
+export function addOnInfoWindowCloseListener(map: any, listener: any): void {}
+
+export function removeOnInfoWindowCloseListener(map: any, listener: any): void {}
+
+export function addOnGroundOverlayClickListener(map: any, listener: any): void {}
+
+export function removeOnGroundOverlayClickListener(map: any, listener: any): void {}
+
+export function addInfoWindowAdapter(map: any, adapter: any): void {}
+
+export function removeInfoWindowAdapter(map: any, adapter: any): void {}
+
+export function addMapObjectManagerListeners(map: any, manager: any): void {}
+
+export function removeMapObjectManagerListeners(map: any, manager: any): void {}
