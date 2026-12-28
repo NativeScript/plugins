@@ -130,6 +130,7 @@ export class MapView extends MapViewBase {
 	_listener: com.google.android.gms.maps.OnMapReadyCallback;
 	_map: com.google.android.gms.maps.GoogleMap;
 	_nativeCallbacks: any;
+	_infoWindowContainer: GridLayout = null;
 	_destroyed = false;
 	createNativeView() {
 		this._destroyed = false;
@@ -304,15 +305,22 @@ export class MapView extends MapViewBase {
 							if (info) {
 								owner.notify(info);
 								if (info.view instanceof View) {
-									let container = (<any>marker)._view as never as GridLayout;
+									let container = owner._infoWindowContainer;
 									if (!container) {
 										container = new GridLayout();
-										(<any>marker)._view = container;
-										const activity = Utils.android.getCurrentActivity();
+										container.rows = 'auto';
+										container.columns = 'auto';
+										if ((owner as any)._styleScope) {
+											container._inheritStyleScope((owner as any)._styleScope);
+										}
+										owner._infoWindowContainer = container;
+										const activity = Utils.android.getCurrentActivity() || owner._context;
 										container._setupAsRootView(activity);
-										container._setupUI(activity);
 										container.callLoaded();
 									} else {
+										if ((owner as any)._styleScope) {
+											container._inheritStyleScope((owner as any)._styleScope);
+										}
 										if (info.view.parent !== container) {
 											container.removeChildren();
 										}
@@ -321,12 +329,27 @@ export class MapView extends MapViewBase {
 									if (!info.view.parent) {
 										container.addChild(info.view);
 									} else if (info.view.parent !== container) {
-										(<GridLayout>info?.view?.parent)?.removeChild?.(info.view);
+										const previousParent = info.view.parent as any;
+										if (typeof previousParent?.removeChild === 'function') {
+											previousParent.removeChild(info.view);
+										} else {
+											previousParent?._removeView?.(info.view);
+										}
 										container.addChild(info.view);
 									}
 
-									return info.view.nativeView;
+									const nativeContainer = container.nativeView;
+									const nativeParent = nativeContainer?.getParent?.();
+									if (nativeParent instanceof android.view.ViewGroup) {
+										nativeParent.removeView(nativeContainer);
+									}
+
+									return nativeContainer;
 								} else if (info.view instanceof android.view.View) {
+									const nativeParent = info.view.getParent?.();
+									if (nativeParent instanceof android.view.ViewGroup) {
+										nativeParent.removeView(info.view);
+									}
 									return info.view;
 								}
 							}
@@ -457,6 +480,17 @@ export class MapView extends MapViewBase {
 	disposeNativeView() {
 		Utils.android.getApplication().unregisterActivityLifecycleCallbacks(this.lifeCycleHooks);
 		this.lifeCycleHooks = null;
+		if (this._infoWindowContainer) {
+			const nativeContainer = this._infoWindowContainer.nativeView;
+			const nativeParent = nativeContainer?.getParent?.();
+			if (nativeParent instanceof android.view.ViewGroup) {
+				nativeParent.removeView(nativeContainer);
+			}
+			this._infoWindowContainer.removeChildren();
+			this._infoWindowContainer.callUnloaded();
+			this._infoWindowContainer._tearDownUI(true);
+			this._infoWindowContainer = null;
+		}
 		if (this._map) {
 			unregisterNativeMapListeners(this._map);
 		}
