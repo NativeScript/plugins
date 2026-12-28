@@ -307,8 +307,10 @@ export class MapView extends MapViewBase {
 									let container = (<any>marker)._view as never as GridLayout;
 									if (!container) {
 										container = new GridLayout();
+										container.rows = 'auto';
+										container.columns = 'auto';
 										(<any>marker)._view = container;
-										const activity = Utils.android.getCurrentActivity();
+										const activity = Utils.android.getCurrentActivity() || owner._context;
 										container._setupAsRootView(activity);
 										container._setupUI(activity);
 										container.callLoaded();
@@ -321,12 +323,27 @@ export class MapView extends MapViewBase {
 									if (!info.view.parent) {
 										container.addChild(info.view);
 									} else if (info.view.parent !== container) {
-										(<GridLayout>info?.view?.parent)?.removeChild?.(info.view);
+										const previousParent = info.view.parent as any;
+										if (typeof previousParent?.removeChild === 'function') {
+											previousParent.removeChild(info.view);
+										} else {
+											previousParent?._removeView?.(info.view);
+										}
 										container.addChild(info.view);
 									}
 
-									return info.view.nativeView;
+									const nativeContainer = container.nativeView;
+									const nativeParent = nativeContainer?.getParent?.();
+									if (nativeParent instanceof android.view.ViewGroup) {
+										nativeParent.removeView(nativeContainer);
+									}
+
+									return nativeContainer;
 								} else if (info.view instanceof android.view.View) {
+									const nativeParent = info.view.getParent?.();
+									if (nativeParent instanceof android.view.ViewGroup) {
+										nativeParent.removeView(info.view);
+									}
 									return info.view;
 								}
 							}
